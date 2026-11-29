@@ -28,6 +28,46 @@ public class CreateUserRequest
     public string Password { get; set; } = string.Empty;
 }
 
+/// <summary>FR-06: search and filters for the users list. All optional.</summary>
+public class UserQuery
+{
+    /// <summary>Part of the full name, email or phone number (not case sensitive).</summary>
+    [MaxLength(100)]
+    public string? Search { get; set; }
+
+    /// <summary>Admin, Inspector or Technician.</summary>
+    public string? Role { get; set; }
+
+    public int? DistrictId { get; set; }
+
+    /// <summary>true = only active, false = only deactivated, empty = both.</summary>
+    public bool? IsActive { get; set; }
+
+    [Range(1, int.MaxValue)]
+    public int Page { get; set; } = 1;
+
+    [Range(1, 100)]
+    public int PageSize { get; set; } = 20;
+}
+
+/// <summary>FR-06: change a user's role.</summary>
+public class ChangeRoleRequest
+{
+    /// <summary>Admin, Inspector or Technician.</summary>
+    [Required]
+    public string Role { get; set; } = string.Empty;
+
+    /// <summary>Needed when the new role is Inspector and the user has no district yet.</summary>
+    public int? DistrictId { get; set; }
+}
+
+/// <summary>FR-06: deactivate (false) or reactivate (true) an account.</summary>
+public class ChangeStatusRequest
+{
+    [Required]
+    public bool? IsActive { get; set; }
+}
+
 public record UserDto(
     int Id,
     string FullName,
