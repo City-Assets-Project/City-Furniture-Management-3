@@ -14,10 +14,43 @@ namespace CityAssets.Api.Controllers;
 public class UsersController : ApiControllerBase
 {
     private readonly IUserService _userService;
+    private readonly ISpecialtyService _specialtyService;
 
-    public UsersController(IUserService userService)
+    public UsersController(IUserService userService, ISpecialtyService specialtyService)
     {
         _userService = userService;
+        _specialtyService = specialtyService;
+    }
+
+    /// <summary>FR-09: the asset types a technician can repair.</summary>
+    /// <response code="200">The technician's specialties, sorted by name.</response>
+    /// <response code="400">The user is not a technician.</response>
+    /// <response code="404">No user with this id.</response>
+    [HttpGet("{id:int}/specialties")]
+    [ProducesResponseType(typeof(List<SpecialtyDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<List<SpecialtyDto>>> GetSpecialties(int id, CancellationToken ct)
+    {
+        var result = await _specialtyService.GetAsync(id, ct);
+        return result.IsSuccess ? Ok(result.Value) : ServiceProblem(result);
+    }
+
+    /// <summary>FR-09: set a technician's specialties. The list replaces the current one.</summary>
+    /// <remarks>Example body: {"assetTypeIds": [1, 3, 6]}</remarks>
+    /// <response code="200">The new list of specialties.</response>
+    /// <response code="400">The user is not a technician, or an asset type id does not exist.</response>
+    /// <response code="404">No user with this id.</response>
+    /// <response code="409">Removing a type the technician has assigned or in-progress work orders on.</response>
+    [HttpPut("{id:int}/specialties")]
+    [ProducesResponseType(typeof(List<SpecialtyDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<List<SpecialtyDto>>> SetSpecialties(int id, SetSpecialtiesRequest request, CancellationToken ct)
+    {
+        var result = await _specialtyService.SetAsync(id, request, ct);
+        return result.IsSuccess ? Ok(result.Value) : ServiceProblem(result);
     }
 
     /// <summary>FR-01: create a staff account.</summary>
