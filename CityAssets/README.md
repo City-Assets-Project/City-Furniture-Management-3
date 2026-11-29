@@ -31,19 +31,30 @@ The API references Core and Infrastructure. Infrastructure references Core. Core
 
 ## Backend
 
-### 1. Database connection (once per computer)
-Create an empty PostgreSQL database named `cityassets` (pgAdmin, or `createdb cityassets`), then store the connection string as a user secret. It is never committed to Git:
+### 1. Secrets (once per computer)
+Secrets are stored with `dotnet user-secrets`, outside the repository, and are never committed. `appsettings.Example.json` lists every setting the API needs.
 ```bash
 cd backend/CityAssets.Api
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=cityassets;Username=postgres;Password=YOUR_PASSWORD"
+dotnet user-secrets set "Jwt:Key" "ANY_RANDOM_STRING_OF_AT_LEAST_32_CHARACTERS"
 ```
+The `cityassets` database is created automatically on the first run.
 
 ### 2. Run
 ```bash
 cd backend/CityAssets.Api
-dotnet run --urls http://localhost:5050
+dotnet run
 ```
-On startup the API applies all EF Core migrations and seeds the demo data (only if the database has no users yet). Check http://localhost:5050/api/health.
+The API listens on http://localhost:5050. On startup it applies all EF Core migrations and seeds the demo data (only if the database has no users yet).
+- Health check: http://localhost:5050/api/health
+- Swagger: http://localhost:5050/swagger. Call `POST /api/auth/login` with a demo login, copy the `token`, click **Authorize** and paste it.
+
+### Authentication (FR-02)
+- `POST /api/auth/login` returns a JWT (valid 120 minutes, `Jwt:ExpiryMinutes`) and the user. Wrong email or password: 401. Deactivated account: 403.
+- `GET /api/auth/me` returns the logged-in user.
+- Every endpoint requires a valid token (401 otherwise) unless it is marked `[AllowAnonymous]`. Restrict by role with `[Authorize(Roles = RoleNames.Admin)]`.
+- The token carries `sub` (user id), `role` and `district_id`. In a controller use `User.GetUserId()`, `User.GetRole()`, `User.GetDistrictId()`.
+- Deactivating a user or changing their role takes effect on their next request, even with an old token.
 
 ### 3. Changing the model (migrations)
 The EF Core CLI is pinned in `backend/dotnet-tools.json`. Run these from `backend/`:
