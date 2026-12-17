@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { maintenanceGuard } from './features/maintenance-shared/maintenance-auth';
 export const routes: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
   { path: 'login', loadComponent: () => import('./features/auth/login.component').then(m => m.LoginComponent) },
@@ -16,12 +17,15 @@ export const routes: Routes = [
   { path: 'edit-asset', loadComponent: () => import('./features/assets/edit-asset.component').then(m => m.EditAssetComponent) },
   { path: 'qr-labels', loadComponent: () => import('./features/assets/qr-labels.component').then(m => m.QrLabelsComponent) },
   { path: 'scan-result', loadComponent: () => import('./features/assets/scan-result.component').then(m => m.ScanResultComponent) },
-  { path: 'qr-scanner', loadComponent: () => import('./features/inspections/qr-scanner.component').then(m => m.QrScannerComponent) },
-  { path: 'new-inspection', loadComponent: () => import('./features/inspections/new-inspection.component').then(m => m.NewInspectionComponent) },
-  { path: 'work-orders-list', loadComponent: () => import('./features/work-orders/work-orders-list.component').then(m => m.WorkOrdersListComponent) },
-  { path: 'work-order-details', loadComponent: () => import('./features/work-orders/work-order-details.component').then(m => m.WorkOrderDetailsComponent) },
-  { path: 'create-work-order', loadComponent: () => import('./features/work-orders/create-work-order.component').then(m => m.CreateWorkOrderComponent) },
-  { path: 'my-work-orders', loadComponent: () => import('./features/work-orders/my-work-orders.component').then(m => m.MyWorkOrdersComponent) },
+  { path: 'qr-scanner', canActivate: [maintenanceGuard(['Admin', 'Inspector'])], loadComponent: () => import('./features/inspections/qr-scanner.component').then(m => m.QrScannerComponent) },
+  { path: 'new-inspection', canActivate: [maintenanceGuard(['Admin', 'Inspector'])], loadComponent: () => import('./features/inspections/new-inspection.component').then(m => m.NewInspectionComponent) },
+  { path: 'work-orders-list', canActivate: [maintenanceGuard(['Admin', 'Inspector', 'Technician'])], loadComponent: () => import('./features/work-orders/work-orders-list.component').then(m => m.WorkOrdersListComponent) },
+  { path: 'work-order-details', canActivate: [maintenanceGuard(['Admin', 'Inspector', 'Technician'])], loadComponent: () => import('./features/work-orders/work-order-details.component').then(m => m.WorkOrderDetailsComponent) },
+  { path: 'create-work-order', canActivate: [maintenanceGuard(['Admin', 'Inspector'])], loadComponent: () => import('./features/work-orders/create-work-order.component').then(m => m.CreateWorkOrderComponent) },
+  { path: 'my-work-orders', canActivate: [maintenanceGuard(['Technician'])], loadComponent: () => import('./features/work-orders/my-work-orders.component').then(m => m.MyWorkOrdersComponent) },
+  // Person 3: seeded notification links and temporary access while Person 1 integrates shared auth.
+  { path: 'work-orders/:id', canActivate: [maintenanceGuard(['Admin', 'Inspector', 'Technician'])], loadComponent: () => import('./features/work-orders/work-order-details.component').then(m => m.WorkOrderDetailsComponent) },
+  { path: 'maintenance-access', loadComponent: () => import('./features/maintenance-shared/maintenance-access.component').then(m => m.MaintenanceAccessComponent) },
   { path: 'notifications', loadComponent: () => import('./features/notifications/notifications.component').then(m => m.NotificationsComponent) },
   { path: 'maintenance-reports', loadComponent: () => import('./features/reports/maintenance-reports.component').then(m => m.MaintenanceReportsComponent) },
   { path: 'audit-logs', loadComponent: () => import('./features/extras/audit-logs.component').then(m => m.AuditLogsComponent) },
