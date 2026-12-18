@@ -1,3 +1,4 @@
+using CityAssets.Api.DTOs;
 using CityAssets.Api.DTOs.Assets;
 using CityAssets.Api.Services;
 using CityAssets.Core.Constants;
@@ -6,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CityAssets.Api.Controllers;
 
-/// <summary>FR-10: assets. Every logged-in user can read them; only the Admin creates and changes them.</summary>
+/// <summary>FR-10 and FR-11: assets. Every logged-in user can read them; only the Admin creates and changes them.</summary>
 [Route("api/assets")]
 [Authorize]
 public class AssetsController : ApiControllerBase
@@ -17,6 +18,14 @@ public class AssetsController : ApiControllerBase
     {
         _service = service;
     }
+
+    /// <summary>One page of assets, with search, filters and sorting. Removed assets are left out unless status=Removed.</summary>
+    /// <response code="400">An invalid filter, sort or page value.</response>
+    [HttpGet]
+    [ProducesResponseType(typeof(PagedResult<AssetDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    public Task<PagedResult<AssetDto>> List([FromQuery] AssetQuery query, CancellationToken ct) =>
+        _service.ListAsync(query, ct);
 
     /// <summary>One asset with its type and district.</summary>
     /// <response code="404">No asset with this id.</response>
