@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CityAssets.Api.Controllers;
 
-/// <summary>FR-10 and FR-11: assets. Every logged-in user can read them; only the Admin creates and changes them.</summary>
+/// <summary>FR-10 to FR-14: assets. Every logged-in user can read them; only the Admin creates, edits and retires them.</summary>
 [Route("api/assets")]
 [Authorize]
 public class AssetsController : ApiControllerBase
@@ -26,6 +26,17 @@ public class AssetsController : ApiControllerBase
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public Task<PagedResult<AssetDto>> List([FromQuery] AssetQuery query, CancellationToken ct) =>
         _service.ListAsync(query, ct);
+
+    /// <summary>Markers for the visible area of the map (FR-12). Removed assets are left out. Uses the same filters as the list.</summary>
+    /// <response code="400">A missing or invalid bound, or a min value greater than its max.</response>
+    [HttpGet("map")]
+    [ProducesResponseType(typeof(List<AssetMarkerDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<List<AssetMarkerDto>>> Map([FromQuery] AssetMapQuery query, CancellationToken ct)
+    {
+        var result = await _service.GetMapAsync(query, ct);
+        return result.IsSuccess ? Ok(result.Value) : ServiceProblem(result);
+    }
 
     /// <summary>One asset with its type and district.</summary>
     /// <response code="404">No asset with this id.</response>
@@ -55,14 +66,38 @@ public class AssetsController : ApiControllerBase
             ? CreatedAtAction(nameof(GetById), new { id = result.Value!.Id }, result.Value)
             : ServiceProblem(result);
     }
-        /// <summary>Markers for the visible area of the map (FR-12). Removed assets are left out. Uses the same filters as the list.</summary>
-    /// <response code="400">A missing or invalid bound, or a min value greater than its max.</response>
-    [HttpGet("map")]
-    [ProducesResponseType(typeof(List<AssetMarkerDto>), StatusCodes.Status200OK)]
+
+    /// <summary>Edit an asset (Admin). The code and the asset type cannot change, and a removed asset cannot be edited.</summary>
+    /// <response code="200">The updated asset.</response>
+    /// <response code="400">Invalid data, a different asset type, or the asset is removed.</response>
+    /// <response code="403">Not an Admin.</response>
+    /// <response code="404">No asset with this id.</response>
+    [HttpPut("{id:int}")]
+    [Authorize(Roles = RoleNames.Admin)]
+    [ProducesResponseType(typeof(AssetDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<List<AssetMarkerDto>>> Map([FromQuery] AssetMapQuery query, CancellationToken ct)
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<AssetDto>> Update(int id, AssetRequest request, CancellationToken ct)
     {
-        var result = await _service.GetMapAsync(query, ct);
+        var result = await _service.UpdateAsync(id, request, ct);
+        return result.IsSuccess ? Ok(result.Value) : ServiceProblem(result);
+    }
+
+    /// <summary>Retire an asset (Admin): its status becomes Removed, which is final. The history stays. An asset under maintenance cannot be retired.</summary>
+    /// <response code="200">The removed asset.</response>
+    /// <response code="400">Already removed, or still under maintenance.</response>
+    /// <response code="403">Not an Admin.</response>
+    /// <response code="404">No asset with this id.</response>
+    [HttpPost("{id:int}/retire")]
+    [Authorize(Roles = RoleNames.Admin)]
+    [ProducesResponseType(typeof(AssetDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<AssetDto>> Retire(int id, CancellationToken ct)
+    {
+        var result = await _service.RetireAsync(id, ct);
         return result.IsSuccess ? Ok(result.Value) : ServiceProblem(result);
     }
 }
