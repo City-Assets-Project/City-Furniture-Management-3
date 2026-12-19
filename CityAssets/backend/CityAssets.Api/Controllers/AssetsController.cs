@@ -55,4 +55,14 @@ public class AssetsController : ApiControllerBase
             ? CreatedAtAction(nameof(GetById), new { id = result.Value!.Id }, result.Value)
             : ServiceProblem(result);
     }
+        /// <summary>Markers for the visible area of the map (FR-12). Removed assets are left out. Uses the same filters as the list.</summary>
+    /// <response code="400">A missing or invalid bound, or a min value greater than its max.</response>
+    [HttpGet("map")]
+    [ProducesResponseType(typeof(List<AssetMarkerDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<List<AssetMarkerDto>>> Map([FromQuery] AssetMapQuery query, CancellationToken ct)
+    {
+        var result = await _service.GetMapAsync(query, ct);
+        return result.IsSuccess ? Ok(result.Value) : ServiceProblem(result);
+    }
 }

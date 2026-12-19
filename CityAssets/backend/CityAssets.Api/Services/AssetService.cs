@@ -10,13 +10,16 @@ namespace CityAssets.Api.Services;
 public interface IAssetService
 {
     Task<PagedResult<AssetDto>> ListAsync(AssetQuery query, CancellationToken ct = default);
+    Task<ServiceResult<List<AssetMarkerDto>>> GetMapAsync(AssetMapQuery query, CancellationToken ct = default);
     Task<AssetDto?> GetByIdAsync(int id, CancellationToken ct = default);
     Task<ServiceResult<AssetDto>> CreateAsync(AssetRequest request, CancellationToken ct = default);
 }
 
-/// <summary>FR-10 and FR-11: create and list assets. The code (for example BEN-000123) is built from the asset type prefix.</summary>
+/// <summary>FR-10, FR-11 and FR-12: create, list and map assets. The code (for example BEN-000123) is built from the asset type prefix.</summary>
 public class AssetService : IAssetService
 {
+    private const int MaxMarkers = 2000;
+
     private readonly AppDbContext _db;
 
     public AssetService(AppDbContext db)
@@ -96,6 +99,63 @@ public class AssetService : IAssetService
         return new PagedResult<AssetDto>(page.Select(ToDto).ToList(), total, query.Page, query.PageSize);
     }
 
+    // ---------- FR-12: markers for the visible area of the map ----------
+
+    public async Task<ServiceResult<List<AssetMarkerDto>>> GetMapAsync(AssetMapQuery query, CancellationToken ct = default)
+    {
+        var minLat = query.MinLat!.Value;
+        var maxLat = query.MaxLat!.Value;
+        var minLng = query.MinLng!.Value;
+        var maxLng = query.MaxLng!.Value;
+
+        if (minLat > maxLat || minLng > maxLng)
+        {
+            return ServiceResult<List<AssetMarkerDto>>.Fail(ServiceError.Validation, "Each min value must not be greater than its max value.");
+        }
+
+        // Removed assets disappear from the map but keep their history (FR-14).
+        var assets = _db.Assets
+            .AsNoTracking()
+            .Where(a => a.Status != AssetStatus.Removed
+                && a.Latitude >= minLat && a.Latitude <= maxLat
+                && a.Longitude >= minLng && a.Longitude <= maxLng);
+
+        if (query.AssetTypeId is int typeId)
+        {
+            assets = assets.Where(a => a.AssetTypeId == typeId);
+        }
+
+        if (query.DistrictId is int districtId)
+        {
+            assets = assets.Where(a => a.DistrictId == districtId);
+        }
+
+        assets = query.Condition?.ToLowerInvariant() switch
+        {
+            "good" => assets.Where(a => a.ConditionRating >= 4),
+            "fair" => assets.Where(a => a.ConditionRating == 3),
+            "poor" => assets.Where(a => a.ConditionRating <= 2),
+            "none" => assets.Where(a => a.ConditionRating == null),
+            _ => assets,
+        };
+
+        var rows = await assets
+            .OrderBy(a => a.Code)
+            .Take(MaxMarkers)
+            .Select(a => new
+            {
+                a.Id, a.Code, TypeName = a.AssetType.Name, a.AssetType.IconName, a.Street,
+                a.Latitude, a.Longitude, a.ConditionRating, a.Status,
+            })
+            .ToListAsync(ct);
+
+        var markers = rows.Select(r => new AssetMarkerDto(
+            r.Id, r.Code, r.TypeName, r.IconName, r.Street, r.Latitude, r.Longitude,
+            r.ConditionRating, ConditionGroup(r.ConditionRating), r.Status.ToString())).ToList();
+
+        return ServiceResult<List<AssetMarkerDto>>.Success(markers);
+    }
+
     public async Task<AssetDto?> GetByIdAsync(int id, CancellationToken ct = default)
     {
         var asset = await _db.Assets
@@ -172,6 +232,15 @@ public class AssetService : IAssetService
 
         return $"{prefix}-{next:D6}";
     }
+
+    // Same colour groups as the brief: green 4-5, orange 3, red 1-2, grey never inspected.
+    private static string ConditionGroup(int? rating) => rating switch
+    {
+        null => "none",
+        >= 4 => "good",
+        3 => "fair",
+        _ => "poor",
+    };
 
     private static string EscapeLike(string text) =>
         text.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
