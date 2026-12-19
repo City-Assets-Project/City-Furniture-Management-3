@@ -1,3 +1,4 @@
+using CityAssets.Api.DTOs;
 using CityAssets.Api.DTOs.Assets;
 using CityAssets.Core.Entities;
 using CityAssets.Core.Enums;
@@ -8,11 +9,12 @@ namespace CityAssets.Api.Services;
 
 public interface IAssetService
 {
+    Task<PagedResult<AssetDto>> ListAsync(AssetQuery query, CancellationToken ct = default);
     Task<AssetDto?> GetByIdAsync(int id, CancellationToken ct = default);
     Task<ServiceResult<AssetDto>> CreateAsync(AssetRequest request, CancellationToken ct = default);
 }
 
-/// <summary>FR-10: create an asset. The code (for example BEN-000123) is built from the asset type prefix.</summary>
+/// <summary>FR-10 and FR-11: create and list assets. The code (for example BEN-000123) is built from the asset type prefix.</summary>
 public class AssetService : IAssetService
 {
     private readonly AppDbContext _db;
@@ -20,6 +22,78 @@ public class AssetService : IAssetService
     public AssetService(AppDbContext db)
     {
         _db = db;
+    }
+
+    // ---------- FR-11: list with pagination, search, filters and sorting ----------
+
+    public async Task<PagedResult<AssetDto>> ListAsync(AssetQuery query, CancellationToken ct = default)
+    {
+        var assets = _db.Assets
+            .AsNoTracking()
+            .Include(a => a.AssetType)
+            .Include(a => a.District)
+            .AsQueryable();
+
+        if (query.Status is AssetStatus status)
+        {
+            assets = assets.Where(a => a.Status == status);
+        }
+        else
+        {
+            // Removed assets keep their history but are not part of the normal list.
+            assets = assets.Where(a => a.Status != AssetStatus.Removed);
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            // ILIKE = case-insensitive LIKE in PostgreSQL. % and _ typed by the user are matched literally.
+            var pattern = "%" + EscapeLike(query.Search.Trim()) + "%";
+            assets = assets.Where(a => EF.Functions.ILike(a.Code, pattern) || EF.Functions.ILike(a.Street, pattern));
+        }
+
+        if (query.AssetTypeId is int typeId)
+        {
+            assets = assets.Where(a => a.AssetTypeId == typeId);
+        }
+
+        if (query.DistrictId is int districtId)
+        {
+            assets = assets.Where(a => a.DistrictId == districtId);
+        }
+
+        assets = query.Condition?.ToLowerInvariant() switch
+        {
+            "good" => assets.Where(a => a.ConditionRating >= 4),
+            "fair" => assets.Where(a => a.ConditionRating == 3),
+            "poor" => assets.Where(a => a.ConditionRating <= 2),
+            "none" => assets.Where(a => a.ConditionRating == null),
+            _ => assets,
+        };
+
+        var total = await assets.CountAsync(ct);
+
+        var descending = string.Equals(query.SortDir, "desc", StringComparison.OrdinalIgnoreCase);
+        IOrderedQueryable<Asset> ordered;
+        if (string.Equals(query.SortBy, "lastInspected", StringComparison.OrdinalIgnoreCase))
+        {
+            // Assets that were never inspected always come last, in both directions.
+            ordered = assets.OrderBy(a => a.LastInspectedAt == null);
+            ordered = descending
+                ? ordered.ThenByDescending(a => a.LastInspectedAt)
+                : ordered.ThenBy(a => a.LastInspectedAt);
+        }
+        else
+        {
+            ordered = descending ? assets.OrderByDescending(a => a.Code) : assets.OrderBy(a => a.Code);
+        }
+
+        var page = await ordered
+            .ThenBy(a => a.Id)
+            .Skip((query.Page - 1) * query.PageSize)
+            .Take(query.PageSize)
+            .ToListAsync(ct);
+
+        return new PagedResult<AssetDto>(page.Select(ToDto).ToList(), total, query.Page, query.PageSize);
     }
 
     public async Task<AssetDto?> GetByIdAsync(int id, CancellationToken ct = default)
@@ -32,6 +106,8 @@ public class AssetService : IAssetService
 
         return asset is null ? null : ToDto(asset);
     }
+
+    // ---------- FR-10: create ----------
 
     public async Task<ServiceResult<AssetDto>> CreateAsync(AssetRequest request, CancellationToken ct = default)
     {
@@ -77,6 +153,8 @@ public class AssetService : IAssetService
         return ServiceResult<AssetDto>.Success(ToDto(asset));
     }
 
+    // ---------- helpers ----------
+
     /// <summary>Next free code for this prefix: BEN-000001, BEN-000002, ...</summary>
     private async Task<string> NextCodeAsync(string prefix, CancellationToken ct)
     {
@@ -94,6 +172,9 @@ public class AssetService : IAssetService
 
         return $"{prefix}-{next:D6}";
     }
+
+    private static string EscapeLike(string text) =>
+        text.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 
     // The database stores all dates in UTC.
     private static DateTime ToUtc(DateTime date) =>
