@@ -97,6 +97,12 @@ builder.Services.AddScoped<IAssetService, AssetService>();
 builder.Services.AddScoped<IDistrictService, DistrictService>();
 builder.Services.AddScoped<ISpecialtyService, SpecialtyService>();
 
+// Person 3: inspection and work-order workflow (FR-15 to FR-21).
+builder.Services.AddScoped<MaintenancePhotoStore>();
+builder.Services.AddScoped<MaintenanceNotificationEvents>();
+builder.Services.AddScoped<IInspectionService, InspectionService>();
+builder.Services.AddScoped<IWorkOrderService, WorkOrderService>();
+
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
 
