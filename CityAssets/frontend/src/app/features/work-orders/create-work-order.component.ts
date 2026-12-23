@@ -1,3 +1,10 @@
 import { Component } from '@angular/core';
-@Component({ standalone: true, selector: 'app-create-work-order', template: `<section class="card"><p class="tag">WORK-ORDERS · STARTER VIEW</p><h1>Create Work Order</h1><p>TODO: Implement this view according to the project brief and role permissions.</p></section>` })
+import { WorkspacePageComponent } from '../../shared/workspace-page.component';
+
+@Component({
+  selector: 'app-create-work-order',
+  standalone: true,
+  imports: [WorkspacePageComponent],
+  template: '<app-workspace-page pageKey="create-work-order" />',
+})
 export class CreateWorkOrderComponent {}

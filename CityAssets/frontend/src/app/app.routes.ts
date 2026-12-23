@@ -27,5 +27,5 @@ export const routes: Routes = [
   { path: 'audit-logs', loadComponent: () => import('./features/extras/audit-logs.component').then(m => m.AuditLogsComponent) },
   { path: 'public-damage-report', loadComponent: () => import('./features/extras/public-damage-report.component').then(m => m.PublicDamageReportComponent) },
   { path: 'citizen-reports-management', loadComponent: () => import('./features/extras/citizen-reports-management.component').then(m => m.CitizenReportsManagementComponent) },
-  { path: '**', redirectTo: 'scan-result' }
+  { path: '**', redirectTo: 'dashboard' }
 ];

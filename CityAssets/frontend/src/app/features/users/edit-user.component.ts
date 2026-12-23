@@ -1,3 +1,10 @@
 import { Component } from '@angular/core';
-@Component({ standalone: true, selector: 'app-edit-user', template: `<section class="card"><p class="tag">USERS · STARTER VIEW</p><h1>Edit User</h1><p>TODO: Implement this view according to the project brief and role permissions.</p></section>` })
+import { WorkspacePageComponent } from '../../shared/workspace-page.component';
+
+@Component({
+  selector: 'app-edit-user',
+  standalone: true,
+  imports: [WorkspacePageComponent],
+  template: '<app-workspace-page pageKey="edit-user" />',
+})
 export class EditUserComponent {}

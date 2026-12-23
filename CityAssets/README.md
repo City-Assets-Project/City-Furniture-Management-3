@@ -2,7 +2,7 @@
 
 Repository: https://github.com/City-Assets-Project/City-Assets
 
-**Status:** starter scaffold only. The 26 Angular routes display placeholder pages. The backend provides a health endpoint only; business features, JWT, database migrations, authorization, reports and workflows are **not implemented**.
+**Status:** The 26 standalone Angular pages use browser-local demo data. The .NET backend exposes a health endpoint. Server authentication, authorization, persistence and business APIs are pending.
 
 ## Prerequisites
 - Node.js and npm, Angular CLI (or `npx ng`)
@@ -12,7 +12,7 @@ Repository: https://github.com/City-Assets-Project/City-Assets
 ## Frontend
 ```bash
 cd frontend
-npm install
+npm ci
 npm start
 ```
 Open http://localhost:4200. Angular proxy forwards `/api` to http://localhost:5050.

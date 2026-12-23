@@ -1,4 +1,37 @@
-import { Component } from '@angular/core';
-import { RouterLink, RouterOutlet } from '@angular/router';
-@Component({selector:'app-root',standalone:true,imports:[RouterLink,RouterOutlet],template:`<div class="shell"><aside class="sidebar"><h2>CityAssets</h2><p>Team starter • 26 views</p><a routerLink="/login">Login</a><a routerLink="/my-profile">My Profile</a><a routerLink="/dashboard">Dashboard</a><a routerLink="/users-list">Users List</a><a routerLink="/create-user">Create User</a><a routerLink="/edit-user">Edit User</a><a routerLink="/asset-types-management">Asset Types Management</a><a routerLink="/districts-management">Districts Management</a><a routerLink="/assets-list">Assets List</a><a routerLink="/assets-map">Assets Map</a><a routerLink="/asset-details">Asset Details</a><a routerLink="/create-asset">Create Asset</a><a routerLink="/edit-asset">Edit Asset</a><a routerLink="/qr-labels">Qr Labels</a><a routerLink="/scan-result">Scan Result</a><a routerLink="/qr-scanner">Qr Scanner</a><a routerLink="/new-inspection">New Inspection</a><a routerLink="/work-orders-list">Work Orders List</a><a routerLink="/work-order-details">Work Order Details</a><a routerLink="/create-work-order">Create Work Order</a><a routerLink="/my-work-orders">My Work Orders</a><a routerLink="/notifications">Notifications</a><a routerLink="/maintenance-reports">Maintenance Reports</a><a routerLink="/audit-logs">Audit Logs</a><a routerLink="/public-damage-report">Public Damage Report</a><a routerLink="/citizen-reports-management">Citizen Reports Management</a></aside><main class="main"><router-outlet /></main></div>`})
-export class AppComponent {}
+import { Component, inject } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { DemoStore } from './core/demo-store';
+
+@Component({
+  selector: 'app-root',
+  standalone: true,
+  imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  template: `
+    <div class="shell">
+      <aside class="sidebar">
+        <a class="brand" routerLink="/dashboard"><span class="brand-icon" aria-hidden="true">▥</span> CityAssets</a>
+        <nav aria-label="Main navigation">
+          @for (group of navigation; track group.label) {
+            <div class="nav-group"><p>{{ group.label }}</p>
+              @for (item of group.links; track item[0]) {
+                <a [routerLink]="['/', item[0]]" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">{{ item[2] }}</span> {{ item[1] }}</a>
+              }
+            </div>
+          }
+        </nav>
+      </aside>
+      <div class="workspace">
+        <header class="topbar"><span>Municipal operations</span><div><a routerLink="/notifications">Notifications</a><a class="identity" routerLink="/my-profile">{{ store.find('users', store.currentUser())?.['name'] ?? 'My profile' }}</a><a routerLink="/login">Switch account</a></div></header>
+        <main class="main" id="content"><router-outlet /></main>
+      </div>
+    </div>
+  `,
+})
+export class AppComponent {
+  readonly store = inject(DemoStore);
+  readonly navigation = [
+    { label: 'Overview', links: [['dashboard', 'Dashboard', '◫'], ['notifications', 'Notifications', '◉'], ['maintenance-reports', 'Maintenance reports', '▤']] },
+    { label: 'Field operations', links: [['assets-list', 'Asset inventory', '▦'], ['assets-map', 'Assets map', '◇'], ['qr-labels', 'QR labels', '▧'], ['qr-scanner', 'QR scanner', '⊡'], ['new-inspection', 'New inspection', '＋'], ['work-orders-list', 'Work orders', '☷'], ['my-work-orders', 'My work orders', '▣']] },
+    { label: 'Administration', links: [['users-list', 'Users', '♙'], ['asset-types-management', 'Asset types', '▥'], ['districts-management', 'Districts', '◈'], ['audit-logs', 'Audit log', '◷'], ['citizen-reports-management', 'Citizen reports', '▱'], ['public-damage-report', 'Report damage', '⚑']] },
+  ];
+}

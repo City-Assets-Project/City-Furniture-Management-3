@@ -1,3 +1,10 @@
 import { Component } from '@angular/core';
-@Component({ standalone: true, selector: 'app-maintenance-reports', template: `<section class="card"><p class="tag">REPORTS · STARTER VIEW</p><h1>Maintenance Reports</h1><p>TODO: Implement this view according to the project brief and role permissions.</p></section>` })
+import { WorkspacePageComponent } from '../../shared/workspace-page.component';
+
+@Component({
+  selector: 'app-maintenance-reports',
+  standalone: true,
+  imports: [WorkspacePageComponent],
+  template: '<app-workspace-page pageKey="maintenance-reports" />',
+})
 export class MaintenanceReportsComponent {}
