@@ -1,0 +1,34 @@
+<header class="page-header">
+  <div><h1>{{ page.title }}</h1><p>{{ page.description }}</p></div>
+  @if (page.create) { <a class="button" [routerLink]="['/', page.create]">＋ {{ pagesTitle(page.create) }}</a> }
+  @if (page.back) { <a class="button secondary" [routerLink]="['/', page.back]">Back</a> }
+</header>
+@if (error) { <p class="notice error" role="alert">{{ error }}</p> }
+@if (message) { <p class="notice" role="status">{{ message }}</p> }
+
+<div class="metrics">
+  <a routerLink="/assets-list"><span>Total assets</span><strong>{{ assets.length }}</strong></a>
+  <a routerLink="/work-orders-list"><span>Maintenance work orders</span><strong>→</strong></a>
+  <a routerLink="/maintenance-reports"><span>Verified orders</span><strong>{{ total('Verified') }}</strong></a>
+  <a routerLink="/citizen-reports-management"><span>Citizen reports</span><strong>{{ store.rows('reports').length }}</strong></a>
+</div>
+<div class="dashboard-grid">
+  <section class="panel">
+    <div class="section-heading"><h2>Recent demo work orders</h2><a routerLink="/work-orders-list">Open maintenance →</a></div>
+    @for (row of recentOrders; track row.id) {
+      <div class="record-row"><span><strong>{{ row['name'] }}</strong><small>{{ row.id }} · {{ row['priority'] }} priority</small></span><span class="status" [attr.data-status]="row['status']">{{ display(row, 'status') }}</span></div>
+    } @empty { <p class="empty">No work orders yet.</p> }
+  </section>
+  <section class="panel">
+    <h2>Quick actions</h2>
+    <a class="action" routerLink="/create-asset">Register an asset <span>→</span></a>
+    <a class="action" routerLink="/qr-scanner">Scan an asset label <span>→</span></a>
+    <a class="action" routerLink="/new-inspection">Record an inspection <span>→</span></a>
+  </section>
+</div>
+<section class="panel">
+  <div class="section-heading"><h2>Asset inventory</h2><a routerLink="/assets-list">Browse assets →</a></div>
+  @for (row of assets.slice(0, 5); track row.id) {
+    <a class="record-row" routerLink="/asset-details" [queryParams]="{ id: row.id }"><span><strong>{{ row['name'] }}</strong><small>{{ row.id }} · {{ row['district'] }}</small></span><span class="status" [attr.data-status]="row['status']">{{ display(row, 'status') }}</span></a>
+  }
+</section>

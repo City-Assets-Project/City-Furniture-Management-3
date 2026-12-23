@@ -1,20 +1,20 @@
 # CityAssets — team starter repository
 
-**Person 3 feature delivery:** See [docs/PERSON3_HANDOFF.md](docs/PERSON3_HANDOFF.md) for FR-15 to FR-21, API contracts, test instructions and integration boundaries. The starter status below describes the original scaffold, not the new Person 3 implementation.
+**Maintenance workflows:** See [docs/PERSON3_HANDOFF.md](docs/PERSON3_HANDOFF.md) for FR-15 to FR-21, API contracts, and test instructions.
 
 Repository: https://github.com/City-Assets-Project/City-Assets
 
-**Status:** starter scaffold only. The 26 Angular routes display placeholder pages. The database (entities, migrations, seed data) is done. The backend provides a health endpoint only; business features, JWT, authorization, reports and workflows are **not implemented** yet.
+**Status:** Standalone pages are grouped by role. Inspection, QR scanning, and work-order screens use the .NET API. Other workspace screens use browser-local demo data.
 
 ## Prerequisites
 - Node.js and npm, Angular CLI (or `npx ng`)
 - .NET SDK compatible with project (`net8.0`)
-- PostgreSQL for future database work
+- PostgreSQL for the API
 
 ## Frontend
 ```bash
 cd frontend
-npm install
+npm ci
 npm start
 ```
 Open http://localhost:4200. Angular proxy forwards `/api` to http://localhost:5050.
@@ -29,7 +29,7 @@ Open `backend/CityAssets.sln` in Visual Studio. The backend is split into three 
 | `CityAssets.Core` | Entities, interfaces, and business services |
 | `CityAssets.Infrastructure` | EF Core, PostgreSQL, database configuration, migrations, and implementations of Core interfaces |
 
-The API references Core and Infrastructure. Infrastructure references Core. Core has no project dependencies. The health endpoint is ready to run. Authentication and persistence are planned for their respective layers.
+The API references Core and Infrastructure. Infrastructure references Core. Core has no project dependencies. The API uses JWT authentication and PostgreSQL persistence.
 
 ## Backend
 

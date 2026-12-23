@@ -1,0 +1,14 @@
+<section class="card maintenance"><p class="tag">MAINTENANCE · FR-17</p><h1>Create work order</h1>
+    <p class="subtle">{{auth.user()?.fullName}} · {{auth.user()?.role}} · <a routerLink="/maintenance-access">Switch account</a></p>
+    <p>Choose an eligible inspection rated 1 or 2. Only one non-final order is allowed per asset.</p>
+    <p class="error" role="alert" *ngIf="error">{{error}}</p><p *ngIf="loading">Loading inspections…</p>
+    <div *ngIf="!loading && !inspections.length" class="notice">There are no eligible inspections. <a routerLink="/new-inspection">Record an inspection first.</a></div>
+    <form *ngIf="inspections.length" class="form-grid" [formGroup]="form" (ngSubmit)="submit()">
+      <label>Damaged inspection<select formControlName="inspectionId"><option [ngValue]="0">Choose inspection</option><option *ngFor="let i of inspections" [ngValue]="i.id">#{{i.id}} — {{i.assetCode}} · {{i.conditionRating}}/5</option></select></label>
+      <ng-container *ngIf="selected as i"><div class="notice">{{i.assetCode}} · {{i.inspectorName}} · {{i.inspectedAt | date:'medium'}}<p>{{i.notes}}</p><img *ngIf="i.photoUrl" class="photo" [src]="i.photoUrl" alt="Before repair"></div></ng-container>
+      <label>Title<input formControlName="title" maxlength="200"></label><label>Description<textarea formControlName="description" maxlength="2000"></textarea></label>
+      <label>Priority<select formControlName="priority"><option *ngFor="let p of priorities" [value]="p">{{p}}</option></select></label>
+      <label>Due date and time (local)<input type="datetime-local" formControlName="dueDate"></label>
+      <button class="primary" [disabled]="busy || form.invalid">{{busy ? 'Creating…' : 'Create work order'}}</button>
+    </form><div class="actions"><a class="button" routerLink="/work-orders-list">Back to orders</a><button (click)="load()" [disabled]="busy || loading">Refresh inspections</button></div>
+  </section>

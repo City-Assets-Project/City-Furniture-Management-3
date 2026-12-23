@@ -1,0 +1,18 @@
+<header class="page-header">
+  <div><h1>{{ page.title }}</h1><p>{{ page.description }}</p></div>
+  @if (page.create) { <a class="button" [routerLink]="['/', page.create]">＋ {{ pagesTitle(page.create) }}</a> }
+  @if (page.back) { <a class="button secondary" [routerLink]="['/', page.back]">Back</a> }
+</header>
+@if (error) { <p class="notice error" role="alert">{{ error }}</p> }
+@if (message) { <p class="notice" role="status">{{ message }}</p> }
+
+<form class="panel form" (ngSubmit)="signIn()">
+  <label>Demo account<select name="account" [(ngModel)]="selected" required>
+    <option value="">Choose account</option>
+    @for (user of store.rows('users'); track user.id) {
+      @if (user['status'] === 'Active') { <option [value]="user.id">{{ user['name'] }} · {{ user['role'] }}</option> }
+    }
+  </select></label>
+  <button [disabled]="!selected">Open workspace</button>
+  <a routerLink="/maintenance-access">Sign in to maintenance</a>
+</form>

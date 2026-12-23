@@ -1,0 +1,52 @@
+<header class="page-header">
+  <div><h1>{{ page.title }}</h1><p>{{ page.description }}</p></div>
+  @if (page.create) { <a class="button" [routerLink]="['/', page.create]">＋ {{ pagesTitle(page.create) }}</a> }
+  @if (page.back) { <a class="button secondary" [routerLink]="['/', page.back]">Back</a> }
+</header>
+@if (error) { <p class="notice error" role="alert">{{ error }}</p> }
+@if (message) { <p class="notice" role="status">{{ message }}</p> }
+
+@if (record; as row) {
+  <section class="panel">
+    <div class="section-heading"><h2>{{ row['name'] }}</h2>
+      @if (page.edit && row['status'] !== 'Removed') { <a class="button secondary" [routerLink]="['/', page.edit]" [queryParams]="{ id: row.id }">Edit</a> }
+    </div>
+    <dl class="details">@for (key of detailKeys; track key) { <div><dt>{{ label(key) }}</dt><dd>{{ display(row, key) }}</dd></div> }</dl>
+    @if (page.collection === 'assets') {
+      <div class="actions">
+        @if (row['status'] === 'Active' && pageKey === 'asset-details') { <button class="secondary" (click)="retire(row)">Retire asset</button> }
+      </div>
+    }
+    @if (page.collection === 'orders') {
+      @if (row['photo']) { <img class="completion-photo" [src]="row['photo']" alt="After maintenance"> }
+      <div class="form workflow">
+        @switch (row['status']) {
+          @case ('Open') {
+            <label>Technician<select [(ngModel)]="technician"><option value="">Choose technician</option>@for (user of matchingTechnicians; track user.id) { <option [value]="user.id">{{ user['name'] }}</option> }</select></label>
+            <div class="actions"><button (click)="transition('Assigned')">Assign</button><button class="secondary" (click)="transition('Cancelled')">Cancel order</button></div>
+          }
+          @case ('Assigned') {
+            <div class="actions"><button (click)="transition('InProgress')">Start work</button><button class="secondary" (click)="transition('Cancelled')">Cancel order</button></div>
+          }
+          @case ('InProgress') {
+            <label>Actual cost<input type="number" min="0" step="0.01" [(ngModel)]="actualCost"></label>
+            <label>After photo<input type="file" accept="image/jpeg,image/png,image/webp" (change)="photo($event)"></label>
+            <button (click)="transition('Completed')">Complete work</button>
+          }
+          @case ('Completed') {
+            <label>Reason for reopening<input [(ngModel)]="reason"></label>
+            <div class="actions"><button (click)="transition('Verified')">Verify work</button><button class="secondary" (click)="transition('Assigned')">Reopen</button></div>
+          }
+        }
+      </div>
+    }
+  </section>
+  @if (page.collection === 'assets' && pageKey === 'asset-details') {
+    <section class="panel"><h2>Inspection history</h2>
+      @for (inspection of store.rows('inspections'); track inspection.id) {
+        @if (inspection['asset'] === row.id) { <div class="record-row"><div><strong>{{ inspection.id }}</strong><small>{{ inspection['notes'] }}</small></div><span>Condition {{ inspection['condition'] }}/5</span></div> }
+      }
+      @if (!hasInspections(row.id)) { <p class="empty">No inspections recorded.</p> }
+    </section>
+  }
+} @else { <p class="panel empty">Choose a record to view its details.</p> }

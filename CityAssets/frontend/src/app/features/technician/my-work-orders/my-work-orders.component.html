@@ -1,0 +1,6 @@
+<section class="card maintenance"><p class="tag">TECHNICIAN · FR-19 / FR-21</p><h1>My work orders</h1>
+    <p class="subtle">{{auth.user()?.fullName}} · {{auth.user()?.role}} · <a routerLink="/maintenance-access">Switch account</a></p>
+    <h2>Open orders on the map</h2><p class="subtle">Only your non-final work orders appear here. Colours represent priority.</p>
+    <div class="legend"><span style="--color:#2980b9">Low</span><span style="--color:#d9a514">Medium</span><span style="--color:#e57524">High</span><span style="--color:#b42318">Urgent</span></div>
+    <div #map class="map" aria-label="Map of my open work orders"></div><div class="actions"><button (click)="refreshMap()" [disabled]="loading">Refresh map</button><span>{{count}} open order(s) on map</span></div><p *ngIf="error" class="error" role="alert">{{error}}</p>
+    <h2>My orders list</h2><app-work-order-list-panel [mine]="true" /></section>

@@ -1,0 +1,19 @@
+<section class="card maintenance"><p class="tag">FIELD INSPECTIONS · FR-15 / FR-16</p><h1>New inspection</h1>
+    <p class="subtle">{{auth.user()?.fullName}} · {{auth.user()?.role}} · <a routerLink="/maintenance-access">Switch account</a></p>
+    <div class="actions"><a class="button" routerLink="/qr-scanner">Scan QR</a></div>
+    <form class="form-grid" [formGroup]="lookup" (ngSubmit)="loadAsset()"><label>Asset code or numeric ID<input formControlName="value" placeholder="BEN-000001"></label><button [disabled]="busy || uploading || lookup.invalid">Load asset</button></form>
+    <p class="error" role="alert" *ngIf="error">{{error}}</p>
+    <ng-container *ngIf="asset as a"><h2>{{a.code}} · {{a.assetType}}</h2><dl class="details"><div><dt>District</dt><dd>{{a.district}}</dd></div><div><dt>Street</dt><dd>{{a.street}}</dd></div><div><dt>Status</dt><dd>{{a.status}}</dd></div><div><dt>Previous rating</dt><dd>{{a.conditionRating ?? 'Not inspected'}}</dd></div></dl>
+      <form class="form-grid" *ngIf="!result" [formGroup]="form" (ngSubmit)="submit()">
+        <label>Condition rating<select formControlName="conditionRating"><option [ngValue]="5">5 — Excellent</option><option [ngValue]="4">4 — Good</option><option [ngValue]="3">3 — Fair</option><option [ngValue]="2">2 — Poor</option><option [ngValue]="1">1 — Broken</option></select></label>
+        <label>Notes<textarea formControlName="notes" maxlength="2000" placeholder="Describe the condition"></textarea></label>
+        <label>Photo {{form.controls.conditionRating.value <= 2 ? '(required)' : '(optional)'}}<input type="file" accept="image/jpeg,image/png" (change)="selectPhoto($event)" [disabled]="busy || uploading"></label>
+        <p *ngIf="uploading">Uploading photo…</p><img class="photo" *ngIf="photoUrl" [src]="photoUrl" alt="Inspection photo"><button type="button" *ngIf="photoUrl" (click)="photoUrl = null" [disabled]="busy">Remove photo</button>
+        <button class="primary" [disabled]="form.invalid || busy || uploading || (form.controls.conditionRating.value <= 2 && !photoUrl)">Save inspection</button>
+      </form>
+    </ng-container>
+    <div *ngIf="result as r" class="success"><strong>Inspection #{{r.id}} saved.</strong><p>Rating {{r.conditionRating}} · {{r.inspectedAt | date:'medium'}}</p>
+      <a class="button primary" *ngIf="r.canCreateWorkOrder" routerLink="/create-work-order" [queryParams]="{inspectionId:r.id}">Create work order</a>
+      <p *ngIf="r.conditionRating <= 2 && !r.canCreateWorkOrder">An existing work order or the asset's status prevents a new order.</p><div class="actions"><button (click)="resetInspection()">Record another inspection</button><a class="button" routerLink="/qr-scanner">Scan another asset</a></div>
+    </div><p *ngIf="busy" aria-live="polite">Working…</p>
+  </section>

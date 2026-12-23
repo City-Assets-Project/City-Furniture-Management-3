@@ -1,0 +1,16 @@
+<header class="page-header">
+  <div><h1>{{ page.title }}</h1><p>{{ page.description }}</p></div>
+  @if (page.create) { <a class="button" [routerLink]="['/', page.create]">＋ {{ pagesTitle(page.create) }}</a> }
+  @if (page.back) { <a class="button secondary" [routerLink]="['/', page.back]">Back</a> }
+</header>
+@if (error) { <p class="notice error" role="alert">{{ error }}</p> }
+@if (message) { <p class="notice" role="status">{{ message }}</p> }
+
+<section class="panel">
+  @if (mapFrame) { <iframe class="asset-map" [src]="mapFrame" [title]="'Map of ' + mapAssetId" referrerpolicy="no-referrer"></iframe> }
+  @for (row of assets; track row.id) {
+    <div class="record-row"><span><a routerLink="/asset-details" [queryParams]="{ id: row.id }">{{ row['name'] }}</a><small>{{ row['district'] }} · {{ row['latitude'] }}, {{ row['longitude'] }}</small></span>
+      <div class="actions"><button class="secondary" (click)="showMap(row)">Show on map</button><a [href]="mapUrl(row)" target="_blank" rel="noopener noreferrer">Open map ↗</a></div>
+    </div>
+  } @empty { <p class="empty">No assets with coordinates.</p> }
+</section>

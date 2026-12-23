@@ -98,7 +98,7 @@ Open `http://localhost:4200/qr-scanner`, `http://localhost:4200/work-orders-list
 1. Run the dependency-free frontend rule tests after installing Angular dependencies (from `CityAssets/frontend`):
 
 ```powershell
-npx --no-install tsc --strict --target es2022 --module commonjs --outDir "$env:TEMP\person3-rule-build" src/app/features/maintenance-shared/maintenance-models.ts src/app/features/maintenance-shared/maintenance-rules.ts
+npx --no-install tsc --strict --target es2022 --module commonjs --outDir "$env:TEMP\person3-rule-build" src/app/shared/maintenance/maintenance-models.ts src/app/shared/maintenance/maintenance-rules.ts
 node ../tests/person3/test_frontend_rules.cjs "$env:TEMP\person3-rule-build\maintenance-rules.js"
 ```
 

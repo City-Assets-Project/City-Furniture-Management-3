@@ -1,0 +1,29 @@
+<header class="page-header">
+  <div><h1>{{ page.title }}</h1><p>{{ page.description }}</p></div>
+  @if (page.create) { <a class="button" [routerLink]="['/', page.create]">＋ {{ pagesTitle(page.create) }}</a> }
+  @if (page.back) { <a class="button secondary" [routerLink]="['/', page.back]">Back</a> }
+</header>
+@if (error) { <p class="notice error" role="alert">{{ error }}</p> }
+@if (message) { <p class="notice" role="status">{{ message }}</p> }
+
+@if (!record) {
+  <p class="panel empty">Choose a record from the list to edit it.</p>
+} @else {
+  <form class="panel form" #entryForm="ngForm" (ngSubmit)="entryForm.valid && save()">
+    @for (field of page.fields; track field.key) {
+      <label>{{ field.label }}
+        @if (field.source || field.options) {
+          <select [name]="field.key" [(ngModel)]="draft[field.key]" [required]="!field.optional">
+            <option value="">Choose {{ field.label.toLowerCase() }}</option>
+            @for (option of options(field); track option.value) { <option [value]="option.value">{{ option.label }}</option> }
+          </select>
+        } @else if (field.type === 'textarea') {
+          <textarea rows="4" [name]="field.key" [(ngModel)]="draft[field.key]" [required]="!field.optional"></textarea>
+        } @else {
+          <input [type]="field.type || 'text'" [name]="field.key" [(ngModel)]="draft[field.key]" [required]="!field.optional" [min]="field.min" [max]="field.max" [step]="field.key === 'condition' ? '1' : 'any'" [email]="field.type === 'email'">
+        }
+      </label>
+    }
+    <button [disabled]="entryForm.invalid">Save</button>
+  </form>
+}
