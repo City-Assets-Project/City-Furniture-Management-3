@@ -21,7 +21,7 @@ import { DemoStore } from './core/demo-store';
         </nav>
       </aside>
       <div class="workspace">
-        <header class="topbar"><span>Municipal operations</span><div><a routerLink="/notifications">Notifications</a><a class="identity" routerLink="/my-profile">{{ store.find('users', store.currentUser())?.['name'] ?? 'My profile' }}</a><a routerLink="/login">Switch account</a></div></header>
+        <header class="topbar"><span>Municipal operations</span><div><a routerLink="/notifications">Notifications</a><a class="identity" routerLink="/my-profile">{{ store.find('users', store.currentUser())?.['name'] ?? 'My profile' }}</a><a routerLink="/login">Demo account</a><a routerLink="/maintenance-access">Maintenance sign-in</a></div></header>
         <main class="main" id="content"><router-outlet /></main>
       </div>
     </div>

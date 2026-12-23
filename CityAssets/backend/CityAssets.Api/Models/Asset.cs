@@ -1,2 +1,0 @@
-namespace CityAssets.Api.Models;
-public class Asset { public int Id { get; set; } public string Code { get; set; } = ""; public int AssetTypeId { get; set; } public int DistrictId { get; set; } public string Street { get; set; } = ""; public double Latitude { get; set; } public double Longitude { get; set; } public DateTime InstallDate { get; set; } public string? PhotoUrl { get; set; } public int? ConditionRating { get; set; } public string Status { get; set; } = "Active"; public DateTime? LastInspectedAt { get; set; } }

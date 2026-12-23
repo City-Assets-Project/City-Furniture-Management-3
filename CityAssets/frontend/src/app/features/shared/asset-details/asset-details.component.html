@@ -14,7 +14,6 @@
     <dl class="details">@for (key of detailKeys; track key) { <div><dt>{{ label(key) }}</dt><dd>{{ display(row, key) }}</dd></div> }</dl>
     @if (page.collection === 'assets') {
       <div class="actions">
-        @if (row['status'] !== 'Removed') { <a class="button" routerLink="/new-inspection" [queryParams]="{ asset: row.id }">New inspection</a> }
         @if (row['status'] === 'Active' && pageKey === 'asset-details') { <button class="secondary" (click)="retire(row)">Retire asset</button> }
       </div>
     }

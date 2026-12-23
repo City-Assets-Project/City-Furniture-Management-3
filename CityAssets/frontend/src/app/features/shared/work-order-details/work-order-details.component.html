@@ -1,53 +1,17 @@
-<header class="page-header">
-  <div><h1>{{ page.title }}</h1><p>{{ page.description }}</p></div>
-  @if (page.create) { <a class="button" [routerLink]="['/', page.create]">＋ {{ pagesTitle(page.create) }}</a> }
-  @if (page.back) { <a class="button secondary" [routerLink]="['/', page.back]">Back</a> }
-</header>
-@if (error) { <p class="notice error" role="alert">{{ error }}</p> }
-@if (message) { <p class="notice" role="status">{{ message }}</p> }
-
-@if (record; as row) {
-  <section class="panel">
-    <div class="section-heading"><h2>{{ row['name'] }}</h2>
-      @if (page.edit && row['status'] !== 'Removed') { <a class="button secondary" [routerLink]="['/', page.edit]" [queryParams]="{ id: row.id }">Edit</a> }
-    </div>
-    <dl class="details">@for (key of detailKeys; track key) { <div><dt>{{ label(key) }}</dt><dd>{{ display(row, key) }}</dd></div> }</dl>
-    @if (page.collection === 'assets') {
-      <div class="actions">
-        @if (row['status'] !== 'Removed') { <a class="button" routerLink="/new-inspection" [queryParams]="{ asset: row.id }">New inspection</a> }
-        @if (row['status'] === 'Active' && pageKey === 'asset-details') { <button class="secondary" (click)="retire(row)">Retire asset</button> }
-      </div>
-    }
-    @if (page.collection === 'orders') {
-      @if (row['photo']) { <img class="completion-photo" [src]="row['photo']" alt="After maintenance"> }
-      <div class="form workflow">
-        @switch (row['status']) {
-          @case ('Open') {
-            <label>Technician<select [(ngModel)]="technician"><option value="">Choose technician</option>@for (user of matchingTechnicians; track user.id) { <option [value]="user.id">{{ user['name'] }}</option> }</select></label>
-            <div class="actions"><button (click)="transition('Assigned')">Assign</button><button class="secondary" (click)="transition('Cancelled')">Cancel order</button></div>
-          }
-          @case ('Assigned') {
-            <div class="actions"><button (click)="transition('InProgress')">Start work</button><button class="secondary" (click)="transition('Cancelled')">Cancel order</button></div>
-          }
-          @case ('InProgress') {
-            <label>Actual cost<input type="number" min="0" step="0.01" [(ngModel)]="actualCost"></label>
-            <label>After photo<input type="file" accept="image/jpeg,image/png,image/webp" (change)="photo($event)"></label>
-            <button (click)="transition('Completed')">Complete work</button>
-          }
-          @case ('Completed') {
-            <label>Reason for reopening<input [(ngModel)]="reason"></label>
-            <div class="actions"><button (click)="transition('Verified')">Verify work</button><button class="secondary" (click)="transition('Assigned')">Reopen</button></div>
-          }
-        }
-      </div>
-    }
+<section class="card maintenance"><p class="tag">MAINTENANCE · WORKFLOW</p><h1>Work order details</h1>
+    <p class="subtle">{{auth.user()?.fullName}} · {{auth.user()?.role}} · <a routerLink="/maintenance-access">Switch account</a></p>
+    <div class="actions"><a class="button" routerLink="/work-orders-list">All orders</a><a class="button" *ngIf="auth.user()?.role === 'Technician'" routerLink="/my-work-orders">My orders</a><button *ngIf="order" (click)="load(order.id)" [disabled]="busy">Refresh</button></div>
+    <form *ngIf="!order" class="form-grid" [formGroup]="lookup" (ngSubmit)="load(lookup.controls.id.value)"><label>Order ID<input type="number" min="1" formControlName="id"></label><button [disabled]="lookup.invalid || busy">Open order</button></form>
+    <p *ngIf="busy" aria-live="polite">Working…</p><p class="error" role="alert" *ngIf="error">{{error}}</p><p class="success" *ngIf="message" role="status">{{message}}</p>
+    <ng-container *ngIf="order as w"><h2>#{{w.id}} · {{w.title}}</h2><div class="actions"><span class="status">{{w.status}}</span><span class="priority">{{w.priority}}</span><span class="status overdue" *ngIf="w.isOverdue">Overdue</span></div><p>{{w.description}}</p>
+      <dl class="details"><div><dt>Asset</dt><dd>{{w.assetCode}} · {{w.assetType}}</dd></div><div><dt>Asset status</dt><dd>{{w.assetStatus}}</dd></div><div><dt>Location</dt><dd>{{w.district}}, {{w.street}}</dd></div><div><dt>Inspection</dt><dd>{{w.inspectionId ?? '—'}}</dd></div><div><dt>Created by</dt><dd>{{w.createdByName}}</dd></div><div><dt>Technician</dt><dd>{{w.technicianName || 'Unassigned'}}</dd></div><div><dt>Due date</dt><dd>{{w.dueDate | date:'medium'}}</dd></div><div><dt>Actual cost (JOD)</dt><dd>{{w.actualCost === null ? '—' : (w.actualCost | number:'1.2-2')}}</dd></div></dl>
+      <h2>Timeline</h2><ul class="timeline"><li>Created: {{w.createdAt | date:'medium'}}</li><li *ngIf="w.assignedAt">Assigned: {{w.assignedAt | date:'medium'}}</li><li *ngIf="w.startedAt">Started: {{w.startedAt | date:'medium'}}</li><li *ngIf="w.completedAt">Completed: {{w.completedAt | date:'medium'}}</li><li *ngIf="w.verifiedAt">Verified: {{w.verifiedAt | date:'medium'}}</li></ul>
+      <p *ngIf="w.reopenReason" class="notice">Reopen reason: {{w.reopenReason}}</p>
+      <div class="details" *ngIf="w.beforePhotoUrl || w.afterPhotoUrl"><div *ngIf="w.beforePhotoUrl"><dt>Before repair</dt><img class="photo" [src]="w.beforePhotoUrl" alt="Before repair"></div><div *ngIf="w.afterPhotoUrl"><dt>After repair</dt><img class="photo" [src]="w.afterPhotoUrl" alt="After repair"></div></div>
+      <h2>Available actions</h2><p class="notice" *ngIf="!actions.length">No transitions are available for your role and the current state.</p>
+      <form *ngIf="can('assign')" class="form-grid" [formGroup]="assignForm" (ngSubmit)="assign()"><label>Eligible technician<select formControlName="technicianId"><option [ngValue]="0">Choose technician</option><option *ngFor="let t of technicians" [ngValue]="t.id">{{t.fullName}}</option></select></label><p *ngIf="!technicians.length">No active technician has the required specialty.</p><button class="primary" [disabled]="busy || assignForm.invalid">Assign</button></form>
+      <div class="actions"><button *ngIf="can('start')" class="primary" (click)="transition('start')" [disabled]="busy">Start repair</button><button *ngIf="can('verify')" class="primary" (click)="transition('verify')" [disabled]="busy">Verify repair</button><button *ngIf="can('cancel')" class="danger" (click)="cancel()" [disabled]="busy">Cancel order</button></div>
+      <form *ngIf="can('complete')" class="form-grid" [formGroup]="completeForm" (ngSubmit)="complete()"><label>Actual cost (JOD)<input type="number" min="0" step="0.01" formControlName="actualCost"></label><label>After photo (required)<input type="file" accept="image/jpeg,image/png" (change)="upload($event)" [disabled]="busy || uploading"></label><p *ngIf="uploading">Uploading…</p><img class="photo" *ngIf="afterPhotoUrl" [src]="afterPhotoUrl" alt="Uploaded repair photo"><button class="primary" [disabled]="busy || uploading || completeForm.invalid || !afterPhotoUrl">Complete repair</button></form>
+      <form *ngIf="can('reopen')" class="form-grid" [formGroup]="reopenForm" (ngSubmit)="reopen()"><label>Reason for reopening<textarea maxlength="1000" formControlName="reason"></textarea></label><button [disabled]="busy || reopenForm.invalid">Reopen order</button></form>
+    </ng-container>
   </section>
-  @if (page.collection === 'assets' && pageKey === 'asset-details') {
-    <section class="panel"><h2>Inspection history</h2>
-      @for (inspection of store.rows('inspections'); track inspection.id) {
-        @if (inspection['asset'] === row.id) { <div class="record-row"><div><strong>{{ inspection.id }}</strong><small>{{ inspection['notes'] }}</small></div><span>Condition {{ inspection['condition'] }}/5</span></div> }
-      }
-      @if (!hasInspections(row.id)) { <p class="empty">No inspections recorded.</p> }
-    </section>
-  }
-} @else { <p class="panel empty">Choose a record to view its details.</p> }

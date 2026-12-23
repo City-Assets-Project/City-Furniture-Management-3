@@ -8,15 +8,15 @@
 
 <div class="metrics">
   <a routerLink="/assets-list"><span>Total assets</span><strong>{{ assets.length }}</strong></a>
-  <a routerLink="/work-orders-list"><span>Work orders</span><strong>{{ orders.length }}</strong></a>
+  <a routerLink="/work-orders-list"><span>Maintenance work orders</span><strong>→</strong></a>
   <a routerLink="/maintenance-reports"><span>Verified orders</span><strong>{{ total('Verified') }}</strong></a>
   <a routerLink="/citizen-reports-management"><span>Citizen reports</span><strong>{{ store.rows('reports').length }}</strong></a>
 </div>
 <div class="dashboard-grid">
   <section class="panel">
-    <div class="section-heading"><h2>Recent work orders</h2><a routerLink="/work-orders-list">View all →</a></div>
+    <div class="section-heading"><h2>Recent demo work orders</h2><a routerLink="/work-orders-list">Open maintenance →</a></div>
     @for (row of recentOrders; track row.id) {
-      <a class="record-row" routerLink="/work-order-details" [queryParams]="{ id: row.id }"><span><strong>{{ row['name'] }}</strong><small>{{ row.id }} · {{ row['priority'] }} priority</small></span><span class="status" [attr.data-status]="row['status']">{{ display(row, 'status') }}</span></a>
+      <div class="record-row"><span><strong>{{ row['name'] }}</strong><small>{{ row.id }} · {{ row['priority'] }} priority</small></span><span class="status" [attr.data-status]="row['status']">{{ display(row, 'status') }}</span></div>
     } @empty { <p class="empty">No work orders yet.</p> }
   </section>
   <section class="panel">

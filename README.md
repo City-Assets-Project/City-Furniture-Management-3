@@ -1,6 +1,6 @@
 # CityAssets
 
-CityAssets is an Angular 18 workspace for municipal asset inventory, inspections, and maintenance. The frontend includes 26 standalone pages and can run independently with sample data.
+CityAssets is an Angular 18 workspace for municipal asset inventory, inspections, and maintenance. Standalone pages are grouped by role.
 
 ## Run the frontend
 
@@ -12,9 +12,9 @@ npm ci
 npm start
 ```
 
-Open [http://localhost:4200](http://localhost:4200). Use **Switch account** to try the administrator, inspector, and technician workflows. To test completion of the sample assignment `WO-101`, switch to Omar Saleh, start work, and submit a cost and photo. Switch to Maya Haddad or Lina Nasser to verify it.
+Open [http://localhost:4200](http://localhost:4200). Use **Demo account** for the browser-local workspace or **Maintenance sign-in** for API-backed inspections, QR scanning, and work orders.
 
-The demo stores records in the current browser. Use sample data when trying the public report form. The current .NET backend exposes a health endpoint. Shared persistence and server-side authentication still require API implementation.
+Start the .NET API and PostgreSQL to use maintenance with a seeded staff account. Follow the [backend setup and demo logins](CityAssets/README.md#backend). Use sample data when trying the browser-local public report form.
 
 ## Build
 

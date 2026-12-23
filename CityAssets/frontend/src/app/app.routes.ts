@@ -1,6 +1,8 @@
 import { Routes } from '@angular/router';
+import { maintenanceGuard } from './shared/maintenance/maintenance-auth';
 export const routes: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+  { path: 'maintenance-access', loadComponent: () => import('./features/public/maintenance-access/maintenance-access.component').then(m => m.MaintenanceAccessComponent) },
   { path: 'login', loadComponent: () => import('./features/public/login/login.component').then(m => m.LoginComponent) },
   { path: 'my-profile', loadComponent: () => import('./features/shared/my-profile/my-profile.component').then(m => m.MyProfileComponent) },
   { path: 'dashboard', loadComponent: () => import('./features/shared/dashboard/dashboard.component').then(m => m.DashboardComponent) },
@@ -16,12 +18,13 @@ export const routes: Routes = [
   { path: 'edit-asset', loadComponent: () => import('./features/admin/edit-asset/edit-asset.component').then(m => m.EditAssetComponent) },
   { path: 'qr-labels', loadComponent: () => import('./features/admin/qr-labels/qr-labels.component').then(m => m.QrLabelsComponent) },
   { path: 'scan-result', loadComponent: () => import('./features/inspector/scan-result/scan-result.component').then(m => m.ScanResultComponent) },
-  { path: 'qr-scanner', loadComponent: () => import('./features/inspector/qr-scanner/qr-scanner.component').then(m => m.QrScannerComponent) },
-  { path: 'new-inspection', loadComponent: () => import('./features/inspector/new-inspection/new-inspection.component').then(m => m.NewInspectionComponent) },
-  { path: 'work-orders-list', loadComponent: () => import('./features/shared/work-orders-list/work-orders-list.component').then(m => m.WorkOrdersListComponent) },
-  { path: 'work-order-details', loadComponent: () => import('./features/shared/work-order-details/work-order-details.component').then(m => m.WorkOrderDetailsComponent) },
-  { path: 'create-work-order', loadComponent: () => import('./features/inspector/create-work-order/create-work-order.component').then(m => m.CreateWorkOrderComponent) },
-  { path: 'my-work-orders', loadComponent: () => import('./features/technician/my-work-orders/my-work-orders.component').then(m => m.MyWorkOrdersComponent) },
+  { path: 'qr-scanner', canActivate: [maintenanceGuard(['Admin', 'Inspector'])], loadComponent: () => import('./features/inspector/qr-scanner/qr-scanner.component').then(m => m.QrScannerComponent) },
+  { path: 'new-inspection', canActivate: [maintenanceGuard(['Admin', 'Inspector'])], loadComponent: () => import('./features/inspector/new-inspection/new-inspection.component').then(m => m.NewInspectionComponent) },
+  { path: 'work-orders-list', canActivate: [maintenanceGuard(['Admin', 'Inspector', 'Technician'])], loadComponent: () => import('./features/shared/work-orders-list/work-orders-list.component').then(m => m.WorkOrdersListComponent) },
+  { path: 'work-order-details', canActivate: [maintenanceGuard(['Admin', 'Inspector', 'Technician'])], loadComponent: () => import('./features/shared/work-order-details/work-order-details.component').then(m => m.WorkOrderDetailsComponent) },
+  { path: 'work-orders/:id', canActivate: [maintenanceGuard(['Admin', 'Inspector', 'Technician'])], loadComponent: () => import('./features/shared/work-order-details/work-order-details.component').then(m => m.WorkOrderDetailsComponent) },
+  { path: 'create-work-order', canActivate: [maintenanceGuard(['Admin', 'Inspector'])], loadComponent: () => import('./features/inspector/create-work-order/create-work-order.component').then(m => m.CreateWorkOrderComponent) },
+  { path: 'my-work-orders', canActivate: [maintenanceGuard(['Technician'])], loadComponent: () => import('./features/technician/my-work-orders/my-work-orders.component').then(m => m.MyWorkOrdersComponent) },
   { path: 'notifications', loadComponent: () => import('./features/shared/notifications/notifications.component').then(m => m.NotificationsComponent) },
   { path: 'maintenance-reports', loadComponent: () => import('./features/admin/maintenance-reports/maintenance-reports.component').then(m => m.MaintenanceReportsComponent) },
   { path: 'audit-logs', loadComponent: () => import('./features/admin/audit-logs/audit-logs.component').then(m => m.AuditLogsComponent) },

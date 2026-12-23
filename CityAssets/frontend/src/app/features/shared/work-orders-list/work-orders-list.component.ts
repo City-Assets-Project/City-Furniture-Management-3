@@ -1,14 +1,9 @@
-import { Component } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { WorkspacePage } from '../../../shared/workspace-page';
+import { MaintenanceAuth } from '../../../shared/maintenance/maintenance-auth';
+import { WorkOrderListPanelComponent } from '../../../shared/maintenance/work-order-list-panel.component';
 
-@Component({
-  selector: 'app-work-orders-list',
-  standalone: true,
-  imports: [FormsModule, RouterLink],
-  templateUrl: './work-orders-list.component.html',
-})
-export class WorkOrdersListComponent extends WorkspacePage {
-  readonly pageKey = 'work-orders-list';
-}
+@Component({ standalone: true, selector: 'app-work-orders-list', imports:[CommonModule, RouterLink, WorkOrderListPanelComponent],
+  styleUrls:['../../../shared/maintenance/maintenance.css'], templateUrl: './work-orders-list.component.html'})
+export class WorkOrdersListComponent { readonly auth = inject(MaintenanceAuth); }
