@@ -1,0 +1,14 @@
+<header class="page-header">
+  <div><h1>{{ page.title }}</h1><p>{{ page.description }}</p></div>
+  @if (page.create) { <a class="button" [routerLink]="['/', page.create]">＋ {{ pagesTitle(page.create) }}</a> }
+  @if (page.back) { <a class="button secondary" [routerLink]="['/', page.back]">Back</a> }
+</header>
+@if (error) { <p class="notice error" role="alert">{{ error }}</p> }
+@if (message) { <p class="notice" role="status">{{ message }}</p> }
+
+<section class="panel">
+  <div class="section-heading"><h2>Orders by status</h2><button (click)="exportCsv()">Export CSV</button></div>
+  @for (status of ['Open', 'Assigned', 'InProgress', 'Completed', 'Verified', 'Cancelled']; track status) {
+    <div class="report-row"><span>{{ status === 'InProgress' ? 'In progress' : status }}</span><meter min="0" [max]="orders.length || 1" [value]="total(status)">{{ total(status) }}</meter><strong>{{ total(status) }}</strong></div>
+  }
+</section>

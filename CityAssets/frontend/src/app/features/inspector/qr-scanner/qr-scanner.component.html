@@ -1,0 +1,13 @@
+<header class="page-header">
+  <div><h1>{{ page.title }}</h1><p>{{ page.description }}</p></div>
+  @if (page.create) { <a class="button" [routerLink]="['/', page.create]">＋ {{ pagesTitle(page.create) }}</a> }
+  @if (page.back) { <a class="button secondary" [routerLink]="['/', page.back]">Back</a> }
+</header>
+@if (error) { <p class="notice error" role="alert">{{ error }}</p> }
+@if (message) { <p class="notice" role="status">{{ message }}</p> }
+
+<form class="panel form" (ngSubmit)="openScan()">
+  <label>QR image<input type="file" accept="image/*" (change)="readQr($event)"></label>
+  <label>Asset ID<input name="assetId" placeholder="AST-101" [(ngModel)]="scanId" required></label>
+  <button [disabled]="!scanId.trim()">Find asset</button>
+</form>
