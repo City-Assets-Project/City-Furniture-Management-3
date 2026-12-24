@@ -77,6 +77,8 @@ To start again from empty demo data: `dotnet ef database drop --project CityAsse
 | Technician | technician3@cityassets.local | Technician@123 | Bus Shelter, Bench, Sign |
 
 ## Team collaboration
+UI work must follow the [design guide](docs/design-system/README.md).
+
 See TEAM_TASKS.md, docs/REQUIREMENTS.md and docs/WORKFLOWS.md. Each issue must reference an FR ID, branch from current main, and be merged only after teammate approval. Never commit secrets.
 
 ## Database

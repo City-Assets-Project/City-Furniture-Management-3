@@ -1,0 +1,36 @@
+/* Layout for the mockup pages only. Real styles live in ../tokens.css and ../components.css. */
+.shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+.main { padding: 0 48px 40px; }
+.topbar { display: flex; justify-content: space-between; align-items: center; margin: 0 -48px 32px; padding: 12px 48px; background: var(--surface); border-bottom: 1px solid var(--line); font-size: 15px; color: var(--ink-muted); }
+.topbar b { color: var(--ink); font-weight: 600; }
+.stack { display: grid; gap: 24px; align-content: start; }
+.two { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.filters { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto auto; gap: 12px; align-items: end; }
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 24px; margin: 16px 0 0; }
+.facts dt { font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.facts dd { margin: 0; font-weight: 600; }
+.steps { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 14px; }
+.steps li { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.steps small { font-size: 13px; color: var(--ink-muted); }
+.photos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+.photos figure { margin: 0; } .photos svg, .shot { display: block; width: 100%; border-radius: var(--radius-lg); }
+.photos figcaption { margin-top: 6px; font-size: 13px; color: var(--ink-muted); }
+.city { position: relative; height: 250px; margin-top: 16px; border-radius: var(--radius-lg); overflow: hidden; }
+.city svg { width: 100%; height: 100%; display: block; } .city .pin { position: absolute; }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; }
+.mtop { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--asphalt); color: var(--on-brand); font: 700 20px/28px var(--font-sans); }
+.mtop .count { margin: 0; }
+.mbody { display: grid; gap: 16px; padding: 20px 16px 28px; }
+.mbody h1 { font: 700 26px/32px var(--font-sans); letter-spacing: -.015em; }
+.job { display: grid; gap: 12px; } .job h2 { font-size: 18px; line-height: 24px; }
+.job .meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.rate { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; border: 0; padding: 0; margin: 0; }
+.rate legend { font: 600 15px/20px var(--font-sans); margin-bottom: 6px; }
+.rate label { display: grid; place-items: center; min-height: 48px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface); }
+.rate input { position: absolute; width: 1px; min-height: 0; height: 1px; opacity: 0; }
+.rate label:has(:checked) { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.rate label:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.mnav { display: flex; gap: 4px; padding: 0 8px 8px; overflow-x: auto; background: var(--asphalt); }
+.mnav a { min-height: 44px; display: flex; align-items: center; padding: 0 12px; border-radius: var(--radius-md); color: var(--on-asphalt); font-size: 15px; font-weight: 400; text-decoration: none; white-space: nowrap; }
+.mnav a[aria-current] { background: var(--asphalt-raised); font-weight: 600; box-shadow: inset 0 -3px 0 var(--signal); }
+.mbody .city { margin-top: 0; }
