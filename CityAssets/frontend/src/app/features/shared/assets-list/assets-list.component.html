@@ -1,33 +1,33 @@
 <header class="page-header">
-  <div><h1>{{ page.title }}</h1><p>{{ page.description }}</p></div>
-  @if (page.create) { <a class="button" [routerLink]="['/', page.create]">＋ {{ pagesTitle(page.create) }}</a> }
-  @if (page.back) { <a class="button secondary" [routerLink]="['/', page.back]">Back</a> }
+  <div><h1>Asset inventory</h1><p>Every bench, light, sign and bin the city looks after.</p></div>
+  @if (auth.user()?.role === 'Admin') { <a class="button primary" routerLink="/create-asset"><span class="icon" aria-hidden="true">add</span>Register asset</a> }
 </header>
-@if (error) { <p class="notice error" role="alert">{{ error }}</p> }
-@if (message) { <p class="notice" role="status">{{ message }}</p> }
-
-<section class="panel">
-  <label class="search">Search <input type="search" [(ngModel)]="filter" placeholder="Filter records"></label>
-  <div class="table-wrap"><table>
-    <thead><tr>
-      @for (key of page.columns; track key) { <th scope="col">{{ label(key) }}</th> }
-      @if (page.detail || page.collection === 'notifications' || page.collection === 'reports') { <th scope="col">Action</th> }
-    </tr></thead>
-    <tbody>
-    @for (row of rows; track row.id) {
-      <tr>
-        @for (key of page.columns; track key) {
-          <td>@if (key === 'status') { <span class="status" [attr.data-status]="row[key]">{{ display(row, key) }}</span> } @else { {{ display(row, key) }} }</td>
+<form class="filters" [formGroup]="filters" (ngSubmit)="apply()">
+  <label>Search<input type="search" formControlName="search" maxlength="100" placeholder="Code or street"></label>
+  <label>Type<select formControlName="assetTypeId"><option value="">All types</option>@for (type of options.data()?.types; track type.id) { <option [value]="type.id">{{ type.name }}</option> }</select></label>
+  <label>District<select formControlName="districtId"><option value="">All districts</option>@for (d of options.data()?.districts; track d.id) { <option [value]="d.id">{{ d.name }}</option> }</select></label>
+  <label>Condition<select formControlName="condition"><option value="">All conditions</option><option value="good">Good (4 or 5)</option><option value="fair">Fair (3)</option><option value="poor">Poor (1 or 2)</option><option value="none">Not inspected</option></select></label>
+  <label>Status<select formControlName="status"><option value="">In use</option><option value="Active">Active</option><option value="UnderMaintenance">Under maintenance</option><option value="Removed">Retired</option></select></label>
+  <label>Sort by<select formControlName="sort"><option value="code-asc">Code, A to Z</option><option value="code-desc">Code, Z to A</option><option value="lastInspected-asc">Oldest inspection first</option><option value="lastInspected-desc">Newest inspection first</option></select></label>
+  <span class="actions"><button>Filter</button><button type="button" class="quiet" (click)="reset()">Clear</button></span>
+</form>
+<app-load-state [loader]="list" />
+@if (list.data(); as p) {
+  @if (p.items.length) {
+    <div class="table-wrap" [attr.aria-busy]="list.loading()"><table>
+      <thead><tr><th>Asset</th><th>Location</th><th>Condition</th><th>Status</th><th>Last inspected</th></tr></thead>
+      <tbody>
+        @for (asset of p.items; track asset.id) {
+          <tr>
+            <td><a routerLink="/asset-details" [queryParams]="{ id: asset.id }">{{ asset.code }}</a><small>{{ asset.assetTypeName }}</small></td>
+            <td>{{ asset.street }}<small>{{ asset.districtName }}</small></td>
+            <td><span class="condition" [attr.data-rating]="asset.conditionRating">{{ asset.conditionRating ? asset.conditionRating + ' of 5' : 'Not inspected' }}</span></td>
+            <td><span class="status" [attr.data-status]="asset.status">{{ asset.status === 'Removed' ? 'Retired' : (asset.status | label) }}</span></td>
+            <td>{{ asset.lastInspectedAt ? (asset.lastInspectedAt | date: 'd MMM y') : 'Never' }}</td>
+          </tr>
         }
-        @if (page.detail) { <td><a [routerLink]="['/', page.detail]" [queryParams]="{ id: row.id }">{{ page.detail === 'edit-user' ? 'Edit' : 'Open' }}</a></td> }
-        @if (page.collection === 'notifications') { <td>@if (row['status'] === 'Unread') { <button class="secondary" type="button" (click)="updateStatus(row, 'Read')">Mark read</button> }</td> }
-        @if (page.collection === 'reports') { <td>
-          @if (row['status'] === 'New') { <button class="secondary" type="button" (click)="updateStatus(row, 'In review')">Review</button> }
-          @if (row['status'] === 'In review') { <button class="secondary" type="button" (click)="updateStatus(row, 'Resolved')">Resolve</button> }
-        </td> }
-      </tr>
-    }
-    </tbody>
-  </table></div>
-  @if (!rows.length) { <p class="empty">No matching records.</p> }
-</section>
+      </tbody>
+    </table></div>
+    <app-pager [page]="p" (go)="go($event)" />
+  } @else { <div class="panel empty"><h2>No assets found</h2><p>Change or clear the filters to see more assets.</p><button type="button" (click)="reset()">Clear filters</button></div> }
+}

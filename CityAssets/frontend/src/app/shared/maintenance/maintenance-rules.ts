@@ -31,8 +31,7 @@ export function localDateTime(daysFromNow = 7): string {
   return local.toISOString().slice(0, 16);
 }
 
+/** Where to go after sign-in: only a path inside this app. The route guards then check the role. */
 export function safeReturnUrl(value: string | null): string {
-  // Only the six owned screens (and the seed notification alias) are valid destinations.
-  return value && /^\/(?:qr-scanner|new-inspection|work-orders-list|work-order-details|create-work-order|my-work-orders|work-orders\/\d+)(?:\?[^#]*)?$/i.test(value)
-    ? value : '/work-orders-list';
+  return value && /^\/(?![\/\\])[^\\\s]*$/.test(value) && !/^\/login(?:[/?#]|$)/i.test(value) ? value : '/dashboard';
 }

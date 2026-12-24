@@ -12,9 +12,9 @@ npm ci
 npm start
 ```
 
-Open [http://localhost:4200](http://localhost:4200). Use **Demo account** for the browser-local workspace or **Maintenance sign-in** for API-backed inspections, QR scanning, and work orders.
+Open [http://localhost:4200](http://localhost:4200). Sign in with a staff account. Each role (Admin, Inspector, Technician) gets its own dashboard, menu and pages.
 
-Start the .NET API and PostgreSQL to use maintenance with a seeded staff account. Follow the [backend setup and demo logins](CityAssets/README.md#backend). Use sample data when trying the browser-local public report form.
+Start the .NET API and PostgreSQL first. Follow the [backend setup and demo logins](CityAssets/README.md#backend). The public report form still saves in the browser only, so use sample data there.
 
 ## Build
 

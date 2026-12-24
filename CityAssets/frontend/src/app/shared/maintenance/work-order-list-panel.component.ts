@@ -1,24 +1,28 @@
-import { Component, Input, inject, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, inject } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { MaintenanceApi, describeError } from './maintenance-api';
+import { CityApi, Query } from '../../core/api/city-api';
+import { LabelPipe } from '../ui/label.pipe';
+import { ListPage } from '../ui/list-page';
+import { LoadStateComponent } from '../ui/load-state.component';
+import { Loader } from '../ui/loader';
+import { PagerComponent } from '../ui/pager.component';
+import { MaintenanceApi } from './maintenance-api';
 import { WorkOrder, Page, PRIORITIES, STATUSES } from './maintenance-models';
 
-@Component({ standalone: true, selector: 'app-work-order-list-panel', imports: [CommonModule, ReactiveFormsModule, RouterLink],
-  styleUrls: ['./maintenance.css'], templateUrl: './work-order-list-panel.component.html' })
-export class WorkOrderListPanelComponent implements OnInit {
+@Component({ standalone: true, selector: 'app-work-order-list-panel', imports: [DatePipe, ReactiveFormsModule, RouterLink, LabelPipe, LoadStateComponent, PagerComponent],
+  host: { class: 'stack' }, templateUrl: './work-order-list-panel.component.html' })
+export class WorkOrderListPanelComponent extends ListPage<WorkOrder> {
   @Input() mine = false;
   private readonly api = inject(MaintenanceApi);
+  private readonly city = inject(CityApi);
   readonly statuses = STATUSES; readonly priorities = PRIORITIES;
-  readonly filters = inject(FormBuilder).nonNullable.group({search:[''],status:[''],priority:[''],overdue:[''],assetId:[null as number | null]});
-  loading = false; error = ''; page: Page<WorkOrder> | null = null;
-  ngOnInit(): void { void this.load(1); }
-  async load(page: number): Promise<void> {
-    if (this.loading || page < 1) return;
-    this.loading = true; this.error = '';
-    try { this.page = await this.api.orders(this.mine, {...this.filters.getRawValue(),page,pageSize:20}); }
-    catch(error) { this.error = describeError(error); this.page = null; } finally { this.loading = false; }
+  readonly districts = new Loader(() => this.city.districts());
+  readonly filters = inject(FormBuilder).nonNullable.group<Record<string, string>>({ search: '', status: '', priority: '', overdue: '', districtId: '' });
+  constructor() { super(); void this.districts.load(); }
+  protected fetch({ status, ...query }: Query): Promise<Page<WorkOrder>> {
+    // "All open" is every order that is not verified or cancelled, the same count as on the dashboard.
+    return this.api.orders(this.mine, { ...query, ...(status === 'AllOpen' ? { openOnly: true } : { status }) });
   }
-  reset(): void { this.filters.reset({search:'',status:'',priority:'',overdue:'',assetId:null}); void this.load(1); }
 }

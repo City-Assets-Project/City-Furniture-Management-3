@@ -43,6 +43,7 @@ public class UsersController : ApiControllerBase
     /// <response code="404">No user with this id.</response>
     /// <response code="409">Removing a type the technician has assigned or in-progress work orders on.</response>
     [HttpPut("{id:int}/specialties")]
+    [Audit("SpecialtiesChanged", "User")]
     [ProducesResponseType(typeof(List<SpecialtyDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -60,6 +61,7 @@ public class UsersController : ApiControllerBase
     /// <response code="403">Logged in, but not an Admin.</response>
     /// <response code="409">The email is already used.</response>
     [HttpPost]
+    [Audit("UserCreated", "User")]
     [ProducesResponseType(typeof(UserDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -90,6 +92,7 @@ public class UsersController : ApiControllerBase
     /// <response code="404">No user with this id.</response>
     /// <response code="409">A technician who still has assigned or in-progress work orders.</response>
     [HttpPut("{id:int}/role")]
+    [Audit("RoleChanged", "User")]
     [ProducesResponseType(typeof(UserDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -105,6 +108,7 @@ public class UsersController : ApiControllerBase
     /// <response code="400">Deactivating your own account.</response>
     /// <response code="404">No user with this id.</response>
     [HttpPut("{id:int}/status")]
+    [Audit("AccountStatusChanged", "User")]
     [ProducesResponseType(typeof(UserDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

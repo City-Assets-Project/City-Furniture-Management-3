@@ -1,37 +1,42 @@
-import { Component, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { DemoStore } from './core/demo-store';
+import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AuthService } from './core/auth/auth.service';
+import { navigationFor } from './core/navigation';
+import { UnreadService } from './core/unread.service';
+import { ConfirmDialogComponent } from './shared/ui/confirm';
+import { Flash } from './shared/ui/flash';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, RouterOutlet],
-  template: `
-    <div class="shell">
-      <aside class="sidebar">
-        <a class="brand" routerLink="/dashboard"><span class="brand-icon" aria-hidden="true">▥</span> CityAssets</a>
-        <nav aria-label="Main navigation">
-          @for (group of navigation; track group.label) {
-            <div class="nav-group"><p>{{ group.label }}</p>
-              @for (item of group.links; track item[0]) {
-                <a [routerLink]="['/', item[0]]" routerLinkActive="active" ariaCurrentWhenActive="page"><span aria-hidden="true">{{ item[2] }}</span> {{ item[1] }}</a>
-              }
-            </div>
-          }
-        </nav>
-      </aside>
-      <div class="workspace">
-        <header class="topbar"><span>Municipal operations</span><div><a routerLink="/notifications">Notifications</a><a class="identity" routerLink="/my-profile">{{ store.find('users', store.currentUser())?.['name'] ?? 'My profile' }}</a><a routerLink="/login">Demo account</a><a routerLink="/maintenance-access">Maintenance sign-in</a></div></header>
-        <main class="main" id="content"><router-outlet /></main>
-      </div>
-    </div>
-  `,
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, ConfirmDialogComponent],
+  templateUrl: './app.component.html',
 })
 export class AppComponent {
-  readonly store = inject(DemoStore);
-  readonly navigation = [
-    { label: 'Overview', links: [['dashboard', 'Dashboard', '◫'], ['notifications', 'Notifications', '◉'], ['maintenance-reports', 'Maintenance reports', '▤']] },
-    { label: 'Field operations', links: [['assets-list', 'Asset inventory', '▦'], ['assets-map', 'Assets map', '◇'], ['qr-labels', 'QR labels', '▧'], ['qr-scanner', 'QR scanner', '⊡'], ['new-inspection', 'New inspection', '＋'], ['work-orders-list', 'Work orders', '☷'], ['my-work-orders', 'My work orders', '▣']] },
-    { label: 'Administration', links: [['users-list', 'Users', '♙'], ['asset-types-management', 'Asset types', '▥'], ['districts-management', 'Districts', '◈'], ['audit-logs', 'Audit log', '◷'], ['citizen-reports-management', 'Citizen reports', '▱'], ['public-damage-report', 'Report damage', '⚑']] },
-  ];
+  private readonly router = inject(Router);
+  readonly auth = inject(AuthService);
+  readonly unread = inject(UnreadService);
+  readonly flash = inject(Flash);
+  readonly menuOpen = signal(false);
+  private readonly url = signal('');
+  readonly signIn = computed(() => /^\/login(?:[?#]|$)/.test(this.url()));
+  /** The menu is only for signed-in staff, never on the public pages. */
+  readonly user = computed(() => (this.signIn() || this.url().startsWith('/public-damage-report') ? null : this.auth.user()));
+  readonly navigation = computed(() => { const user = this.user(); return user ? navigationFor(user.role) : []; });
+
+  constructor() {
+    this.router.events.pipe(takeUntilDestroyed()).subscribe(event => {
+      if (!(event instanceof NavigationEnd)) return;
+      this.url.set(event.urlAfterRedirects);
+      this.menuOpen.set(false);
+      if (this.user()) void this.unread.refresh();
+    });
+  }
+
+  signOut(): void {
+    this.auth.logout();
+    this.unread.count.set(0);
+    void this.router.navigate(['/login']);
+  }
 }

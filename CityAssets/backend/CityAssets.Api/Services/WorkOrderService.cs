@@ -68,6 +68,7 @@ public sealed class WorkOrderService(AppDbContext db, MaintenancePhotoStore phot
     {
         var q = Visible(userId, role).AsNoTracking();
         if (request.AssetId.HasValue) q = q.Where(w => w.AssetId == request.AssetId);
+        if (request.DistrictId.HasValue) q = q.Where(w => w.Asset.DistrictId == request.DistrictId);
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
             string pattern = $"%{request.Search.Trim()}%";

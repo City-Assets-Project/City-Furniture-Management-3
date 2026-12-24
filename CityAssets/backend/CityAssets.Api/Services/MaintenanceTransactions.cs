@@ -23,16 +23,20 @@ internal static class MaintenanceTransactions
         {
             return Conflict<T>();
         }
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException pg && IsConflict(pg))
-        {
-            return Conflict<T>();
-        }
-        catch (PostgresException ex) when (IsConflict(ex))
+        // Npgsql wraps serialization failures (40001) in an InvalidOperationException, so look at every inner exception.
+        catch (Exception ex) when (IsConflict(ex))
         {
             return Conflict<T>();
         }
     }
-    private static bool IsConflict(PostgresException ex) => ex.SqlState is "23505" or "40001" or "40P01";
+    private static bool IsConflict(Exception? ex)
+    {
+        for (; ex is not null; ex = ex.InnerException)
+        {
+            if (ex is PostgresException { SqlState: "23505" or "40001" or "40P01" }) return true;
+        }
+        return false;
+    }
     private static ServiceResult<T> Conflict<T>() => ServiceResult<T>.Fail(ServiceError.Conflict,
         "The record changed or an open work order already exists. Refresh and try again.");
 }

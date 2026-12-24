@@ -1,34 +1,50 @@
+@let h = home();
 <header class="page-header">
-  <div><h1>{{ page.title }}</h1><p>{{ page.description }}</p></div>
-  @if (page.create) { <a class="button" [routerLink]="['/', page.create]">＋ {{ pagesTitle(page.create) }}</a> }
-  @if (page.back) { <a class="button secondary" [routerLink]="['/', page.back]">Back</a> }
+  <div><h1>{{ h.title }}</h1><p>{{ h.intro }}</p></div>
+  <a class="button primary" [routerLink]="h.action.link"><span class="icon" aria-hidden="true">{{ h.action.icon }}</span>{{ h.action.label }}</a>
 </header>
-@if (error) { <p class="notice error" role="alert">{{ error }}</p> }
-@if (message) { <p class="notice" role="status">{{ message }}</p> }
+@if (denied) { <p class="notice warning" role="alert">Your account cannot open that page, so you are back on your dashboard.</p> }
+<app-load-state [loader]="state" />
 
-<div class="metrics">
-  <a routerLink="/assets-list"><span>Total assets</span><strong>{{ assets.length }}</strong></a>
-  <a routerLink="/work-orders-list"><span>Maintenance work orders</span><strong>→</strong></a>
-  <a routerLink="/maintenance-reports"><span>Verified orders</span><strong>{{ total('Verified') }}</strong></a>
-  <a routerLink="/citizen-reports-management"><span>Citizen reports</span><strong>{{ store.rows('reports').length }}</strong></a>
-</div>
-<div class="dashboard-grid">
-  <section class="panel">
-    <div class="section-heading"><h2>Recent demo work orders</h2><a routerLink="/work-orders-list">Open maintenance →</a></div>
-    @for (row of recentOrders; track row.id) {
-      <div class="record-row"><span><strong>{{ row['name'] }}</strong><small>{{ row.id }} · {{ row['priority'] }} priority</small></span><span class="status" [attr.data-status]="row['status']">{{ display(row, 'status') }}</span></div>
-    } @empty { <p class="empty">No work orders yet.</p> }
-  </section>
-  <section class="panel">
-    <h2>Quick actions</h2>
-    <a class="action" routerLink="/create-asset">Register an asset <span>→</span></a>
-    <a class="action" routerLink="/qr-scanner">Scan an asset label <span>→</span></a>
-    <a class="action" routerLink="/new-inspection">Record an inspection <span>→</span></a>
-  </section>
-</div>
-<section class="panel">
-  <div class="section-heading"><h2>Asset inventory</h2><a routerLink="/assets-list">Browse assets →</a></div>
-  @for (row of assets.slice(0, 5); track row.id) {
-    <a class="record-row" routerLink="/asset-details" [queryParams]="{ id: row.id }"><span><strong>{{ row['name'] }}</strong><small>{{ row.id }} · {{ row['district'] }}</small></span><span class="status" [attr.data-status]="row['status']">{{ display(row, 'status') }}</span></a>
-  }
-</section>
+@if (state.data(); as d) {
+  <div class="metrics">
+    @for (tile of tiles(); track tile.label) {
+      <a [routerLink]="tile.link" [queryParams]="tile.params" [class.alert]="tile.alert">{{ tile.label }}<strong>{{ tile.value | number }}</strong></a>
+    }
+  </div>
+  <div class="columns">
+    <section class="panel">
+      <div class="section-heading"><h2>Due next</h2><a [routerLink]="orders()">All work orders</a></div>
+      @for (order of d.dueNext; track order.id) {
+        <div class="record-row">
+          <span><strong><a [routerLink]="['/work-orders', order.id]">{{ order.title }}</a></strong><small>{{ order.assetCode }}, due {{ order.dueDate | date: 'd MMM y' }}</small></span>
+          <span class="actions">
+            @if (order.isOverdue) { <span class="status overdue">Overdue</span> }
+            <span class="status" [attr.data-status]="order.status">{{ order.status | label }}</span>
+          </span>
+        </div>
+      } @empty {
+        <div class="empty"><h2>Nothing is due</h2><p>New work orders appear here with the closest due date first.</p></div>
+      }
+    </section>
+    <div class="stack">
+      @if (conditions().length) {
+        <section class="panel">
+          <h2>Asset condition</h2>
+          @for (row of conditions(); track row.key) {
+            <a class="link-row" routerLink="/assets-list" [queryParams]="{ condition: row.key, districtId: districtParams().districtId }">
+              <span style="flex: 1">{{ row.label }} <span class="hint">{{ row.hint }}</span><span class="bar" [style.width.%]="row.share"></span></span>
+              <strong>{{ row.count | number }}</strong>
+            </a>
+          }
+        </section>
+      }
+      <section class="panel">
+        <h2>Go to</h2>
+        @for (link of h.shortcuts; track link.link) {
+          <a class="link-row" [routerLink]="link.link"><span class="with-icon"><span class="icon" aria-hidden="true">{{ link.icon }}</span>{{ link.label }}</span></a>
+        }
+      </section>
+    </div>
+  </div>
+}

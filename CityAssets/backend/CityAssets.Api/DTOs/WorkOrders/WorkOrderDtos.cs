@@ -31,6 +31,7 @@ public sealed class ReopenWorkOrderRequest
 public sealed class WorkOrderQuery
 {
     [Range(1, int.MaxValue)] public int? AssetId { get; set; }
+    [Range(1, int.MaxValue)] public int? DistrictId { get; set; }
     [MaxLength(100)] public string? Search { get; set; }
     public string? Status { get; set; }
     public string? Priority { get; set; }

@@ -1,0 +1,34 @@
+<app-load-state [loader]="options" />
+@if (options.data(); as o) {
+  <form class="columns even" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <section class="panel"><h2>Details</h2>
+      <div class="form">
+        @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+        <label>Asset type<select formControlName="assetTypeId"><option [ngValue]="null">Choose a type</option>@for (type of o.types; track type.id) { <option [ngValue]="type.id">{{ type.name }}</option> }</select>
+          @if (asset()) { <span class="hint">The type cannot change, because the asset code starts with its prefix.</span> }
+          <app-field-error [control]="form.controls.assetTypeId" /></label>
+        <label>District<select formControlName="districtId"><option [ngValue]="null">Choose a district</option>@for (d of o.districts; track d.id) { <option [ngValue]="d.id">{{ d.name }}</option> }</select><app-field-error [control]="form.controls.districtId" /></label>
+        <label>Street<input formControlName="street"><app-field-error [control]="form.controls.street" pattern="This field is required." /></label>
+        <label>Installation date<input type="date" formControlName="installDate"><app-field-error [control]="form.controls.installDate" /></label>
+        <label>Photo (optional)<input type="file" accept="image/jpeg,image/png" [disabled]="uploading" (change)="upload($event)"><span class="hint">JPEG or PNG, up to 5 MB.</span></label>
+        @if (uploading) { <p class="muted" role="status">Uploading photo…</p> }
+        @if (photoError) { <p class="notice error" role="alert">{{ photoError }}</p> }
+        @if (photoUrl) { <div><img class="photo" [src]="photoUrl" alt="Asset photo"><button type="button" class="small quiet" (click)="photoUrl = null">Remove photo</button></div> }
+      </div>
+    </section>
+    <section class="panel"><h2>Location</h2>
+      <div class="form">
+        <p class="muted">Click the map or drag the pin to the exact spot.</p>
+        <app-location-map [editable]="true" [latitude]="form.value.latitude ?? null" [longitude]="form.value.longitude ?? null" (picked)="form.patchValue($event)" />
+        <div class="field-row">
+          <label>Latitude<input type="number" step="any" formControlName="latitude"><app-field-error [control]="form.controls.latitude" /></label>
+          <label>Longitude<input type="number" step="any" formControlName="longitude"><app-field-error [control]="form.controls.longitude" /></label>
+        </div>
+      </div>
+    </section>
+    <div class="actions">
+      <button class="primary" [disabled]="busy() || uploading" [attr.aria-busy]="busy()">{{ busy() ? 'Saving…' : asset() ? 'Save changes' : 'Register asset' }}</button>
+      <a class="button quiet" [routerLink]="asset() ? '/asset-details' : '/assets-list'" [queryParams]="asset() ? { id: asset()!.id } : {}">Cancel</a>
+    </div>
+  </form>
+}

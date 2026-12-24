@@ -76,11 +76,11 @@
 ```json
 "styles": [
   "src/styles/tokens.css",
-  "src/styles.css",
   "node_modules/leaflet/dist/leaflet.css",
   "node_modules/leaflet.markercluster/dist/MarkerCluster.css",
   "node_modules/leaflet.markercluster/dist/MarkerCluster.Default.css",
-  "src/styles/components.css"
+  "src/styles/components.css",
+  "src/styles.css"
 ]
 ```
 

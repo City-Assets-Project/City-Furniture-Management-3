@@ -1,29 +1,31 @@
-<header class="page-header">
-  <div><h1>{{ page.title }}</h1><p>{{ page.description }}</p></div>
-  @if (page.create) { <a class="button" [routerLink]="['/', page.create]">＋ {{ pagesTitle(page.create) }}</a> }
-  @if (page.back) { <a class="button secondary" [routerLink]="['/', page.back]">Back</a> }
-</header>
-@if (error) { <p class="notice error" role="alert">{{ error }}</p> }
-@if (message) { <p class="notice" role="status">{{ message }}</p> }
-
-@if (!record) {
-  <p class="panel empty">Choose a record from the list to edit it.</p>
-} @else {
-  <form class="panel form" #entryForm="ngForm" (ngSubmit)="entryForm.valid && save()">
-    @for (field of page.fields; track field.key) {
-      <label>{{ field.label }}
-        @if (field.source || field.options) {
-          <select [name]="field.key" [(ngModel)]="draft[field.key]" [required]="!field.optional">
-            <option value="">Choose {{ field.label.toLowerCase() }}</option>
-            @for (option of options(field); track option.value) { <option [value]="option.value">{{ option.label }}</option> }
-          </select>
-        } @else if (field.type === 'textarea') {
-          <textarea rows="4" [name]="field.key" [(ngModel)]="draft[field.key]" [required]="!field.optional"></textarea>
-        } @else {
-          <input [type]="field.type || 'text'" [name]="field.key" [(ngModel)]="draft[field.key]" [required]="!field.optional" [min]="field.min" [max]="field.max" [step]="field.key === 'condition' ? '1' : 'any'" [email]="field.type === 'email'">
-        }
-      </label>
-    }
-    <button [disabled]="entryForm.invalid">Save</button>
-  </form>
+<header class="page-header"><div><h1>My profile</h1><p>Your contact details and password.</p></div></header>
+@if (auth.user(); as user) {
+  <div class="columns even">
+    <section class="panel">
+      <h2>Details</h2>
+      <form class="form" [formGroup]="details" (ngSubmit)="saveDetails()" novalidate>
+        @if (detailsError) { <p class="notice error" role="alert">{{ detailsError }}</p> }
+        <label>Full name<input formControlName="fullName" autocomplete="name"><app-field-error [control]="details.controls.fullName" /></label>
+        <label>Phone number<input type="tel" formControlName="phoneNumber" autocomplete="tel"><app-field-error [control]="details.controls.phoneNumber" [pattern]="phoneHint" /></label>
+        <dl class="facts">
+          <div><dt>Email</dt><dd>{{ user.email }}</dd></div>
+          <div><dt>Role</dt><dd>{{ user.role }}</dd></div>
+          @if (user.districtName) { <div><dt>District</dt><dd>{{ user.districtName }}</dd></div> }
+        </dl>
+        <p class="hint">An administrator manages your email, role and district.</p>
+        <button class="primary" [disabled]="busy" [attr.aria-busy]="busy === 'details'">{{ busy === 'details' ? 'Saving…' : 'Save details' }}</button>
+      </form>
+    </section>
+    <section class="panel">
+      <h2>Password</h2>
+      <form class="form" [formGroup]="password" (ngSubmit)="savePassword()" novalidate>
+        @if (passwordError) { <p class="notice error" role="alert">{{ passwordError }}</p> }
+        <input class="visually-hidden" type="text" autocomplete="username" [value]="user.email" tabindex="-1" aria-hidden="true" readonly>
+        <label>Current password<input type="password" formControlName="currentPassword" autocomplete="current-password"><app-field-error [control]="password.controls.currentPassword" /></label>
+        <label>New password<input type="password" formControlName="newPassword" autocomplete="new-password"><span class="hint">{{ passwordHint }}</span><app-field-error [control]="password.controls.newPassword" [pattern]="passwordHint" /></label>
+        <label>Repeat new password<input type="password" formControlName="confirmNewPassword" autocomplete="new-password"><app-field-error [control]="password.controls.confirmNewPassword" /></label>
+        <button [disabled]="busy" [attr.aria-busy]="busy === 'password'">{{ busy === 'password' ? 'Saving…' : 'Change password' }}</button>
+      </form>
+    </section>
+  </div>
 }

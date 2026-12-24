@@ -3,14 +3,13 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MaintenanceApi, describeError } from '../../../shared/maintenance/maintenance-api';
-import { MaintenanceAuth } from '../../../shared/maintenance/maintenance-auth';
+import { AuthService } from '../../../core/auth/auth.service';
 import { Inspection, PRIORITIES } from '../../../shared/maintenance/maintenance-models';
 import { localDateTime } from '../../../shared/maintenance/maintenance-rules';
 
-@Component({ standalone: true, selector: 'app-create-work-order', imports: [CommonModule, ReactiveFormsModule, RouterLink],
-  styleUrls: ['../../../shared/maintenance/maintenance.css'], templateUrl: './create-work-order.component.html' })
+@Component({ standalone: true, selector: 'app-create-work-order', imports: [CommonModule, ReactiveFormsModule, RouterLink], templateUrl: './create-work-order.component.html' })
 export class CreateWorkOrderComponent implements OnInit {
-  private readonly api = inject(MaintenanceApi); private readonly router = inject(Router); private readonly route = inject(ActivatedRoute); readonly auth = inject(MaintenanceAuth);
+  private readonly api = inject(MaintenanceApi); private readonly router = inject(Router); private readonly route = inject(ActivatedRoute); readonly auth = inject(AuthService);
   readonly priorities = PRIORITIES;
   readonly form = inject(FormBuilder).nonNullable.group({inspectionId:[0,[Validators.required,Validators.min(1)]],title:['',[Validators.required,Validators.maxLength(200)]],description:['',[Validators.required,Validators.maxLength(2000)]],priority:['Medium',Validators.required],dueDate:[localDateTime(),Validators.required]});
   inspections: Inspection[] = []; loading = false; busy = false; error = '';

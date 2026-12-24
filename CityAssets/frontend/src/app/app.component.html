@@ -1,0 +1,40 @@
+<div class="shell" [class.bare]="!user()">
+  @if (user()) {
+    <aside class="sidebar">
+      <div class="bar-top">
+        <a class="brand" routerLink="/dashboard">CityAssets</a>
+        <button type="button" class="menu-button" aria-controls="main-menu" [attr.aria-expanded]="menuOpen()" (click)="menuOpen.set(!menuOpen())">
+          <span class="icon" aria-hidden="true">{{ menuOpen() ? 'close' : 'menu' }}</span>Menu
+        </button>
+      </div>
+      <nav id="main-menu" aria-label="Main navigation" [class.open]="menuOpen()">
+        @for (group of navigation(); track group.label) {
+          <div class="nav-group"><p>{{ group.label }}</p>
+            @for (link of group.links; track link.path) {
+              <a [routerLink]="link.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+                <span class="icon" aria-hidden="true">{{ link.icon }}</span>{{ link.label }}
+                @if (link.path === '/notifications' && unread.count()) { <span class="count">{{ unread.count() }}<span class="visually-hidden"> unread</span></span> }
+              </a>
+            }
+          </div>
+        }
+      </nav>
+    </aside>
+  }
+  <div class="workspace">
+    @if (user(); as u) {
+      <header class="topbar">
+        <span class="who">{{ u.fullName }}<small>{{ u.role }}{{ u.districtName ? ', ' + u.districtName : '' }}</small></span>
+        <span class="actions">
+          <a class="button quiet" routerLink="/my-profile">My profile</a>
+          <button type="button" class="quiet" (click)="signOut()">Sign out</button>
+        </span>
+      </header>
+    }
+    <main [class.main]="!signIn()" id="content">
+      @if (flash.message(); as message) { <p class="notice success" role="status">{{ message }}</p> }
+      <router-outlet />
+    </main>
+  </div>
+</div>
+<app-confirm-dialog />

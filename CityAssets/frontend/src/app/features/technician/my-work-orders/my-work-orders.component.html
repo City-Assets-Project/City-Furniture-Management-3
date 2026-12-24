@@ -1,6 +1,7 @@
-<section class="card maintenance"><p class="tag">TECHNICIAN · FR-19 / FR-21</p><h1>My work orders</h1>
-    <p class="subtle">{{auth.user()?.fullName}} · {{auth.user()?.role}} · <a routerLink="/maintenance-access">Switch account</a></p>
-    <h2>Open orders on the map</h2><p class="subtle">Only your non-final work orders appear here. Colours represent priority.</p>
-    <div class="legend"><span style="--color:#2980b9">Low</span><span style="--color:#d9a514">Medium</span><span style="--color:#e57524">High</span><span style="--color:#b42318">Urgent</span></div>
-    <div #map class="map" aria-label="Map of my open work orders"></div><div class="actions"><button (click)="refreshMap()" [disabled]="loading">Refresh map</button><span>{{count}} open order(s) on map</span></div><p *ngIf="error" class="error" role="alert">{{error}}</p>
-    <h2>My orders list</h2><app-work-order-list-panel [mine]="true" /></section>
+<header class="page-header"><div><h1>My work orders</h1><p>Repairs assigned to you.</p></div></header>
+<section class="panel stack">
+    <h2>Open orders on the map</h2><p class="muted">The number on a pin is its priority: 1 is low, 4 is urgent.</p>
+    <div class="legend"><span class="priority" data-priority="Low">Low</span><span class="priority" data-priority="Medium">Medium</span><span class="priority" data-priority="High">High</span><span class="priority" data-priority="Urgent">Urgent</span></div>
+    <div #map class="map" aria-label="Map of my open work orders"></div><div class="actions"><button (click)="refreshMap()" [disabled]="loading">Refresh map</button><span>{{count}} on the map</span></div><p *ngIf="error" class="notice error" role="alert">{{error}}</p>
+    </section>
+<app-work-order-list-panel [mine]="true" />

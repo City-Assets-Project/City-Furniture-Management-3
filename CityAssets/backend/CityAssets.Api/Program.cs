@@ -94,6 +94,9 @@ builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
 builder.Services.AddScoped<IAssetTypeService, AssetTypeService>();
 builder.Services.AddScoped<IAssetService, AssetService>();
+builder.Services.AddScoped<IAssetLabelService, AssetLabelService>();
+builder.Services.AddSingleton<IQrCodeService, QrCodeService>();
+builder.Services.AddScoped<IAssetScanService, AssetScanService>();
 builder.Services.AddScoped<IDistrictService, DistrictService>();
 builder.Services.AddScoped<ISpecialtyService, SpecialtyService>();
 
@@ -102,6 +105,13 @@ builder.Services.AddScoped<MaintenancePhotoStore>();
 builder.Services.AddScoped<MaintenanceNotificationEvents>();
 builder.Services.AddScoped<IInspectionService, InspectionService>();
 builder.Services.AddScoped<IWorkOrderService, WorkOrderService>();
+
+// Person 4: dashboard, notifications, reports, audit log and citizen reports (FR-22, FR-25 to FR-28).
+builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddScoped<IReportService, ReportService>();
+builder.Services.AddScoped<IAuditLogService, AuditLogService>();
+builder.Services.AddScoped<ICitizenReportService, CitizenReportService>();
 
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
