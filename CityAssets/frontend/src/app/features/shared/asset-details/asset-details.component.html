@@ -1,52 +1,58 @@
-<header class="page-header">
-  <div><h1>{{ page.title }}</h1><p>{{ page.description }}</p></div>
-  @if (page.create) { <a class="button" [routerLink]="['/', page.create]">＋ {{ pagesTitle(page.create) }}</a> }
-  @if (page.back) { <a class="button secondary" [routerLink]="['/', page.back]">Back</a> }
-</header>
-@if (error) { <p class="notice error" role="alert">{{ error }}</p> }
-@if (message) { <p class="notice" role="status">{{ message }}</p> }
-
-@if (record; as row) {
-  <section class="panel">
-    <div class="section-heading"><h2>{{ row['name'] }}</h2>
-      @if (page.edit && row['status'] !== 'Removed') { <a class="button secondary" [routerLink]="['/', page.edit]" [queryParams]="{ id: row.id }">Edit</a> }
-    </div>
-    <dl class="details">@for (key of detailKeys; track key) { <div><dt>{{ label(key) }}</dt><dd>{{ display(row, key) }}</dd></div> }</dl>
-    @if (page.collection === 'assets') {
+<app-load-state [loader]="state" />
+@if (state.data(); as asset) {
+  @let role = auth.user()?.role;
+  <header class="page-header">
+    <div><h1>{{ asset.code }}</h1><p>{{ asset.assetTypeName }}, {{ asset.street }}, {{ asset.districtName }}</p></div>
+    @if (asset.status !== 'Removed') {
       <div class="actions">
-        @if (row['status'] === 'Active' && pageKey === 'asset-details') { <button class="secondary" (click)="retire(row)">Retire asset</button> }
-      </div>
-    }
-    @if (page.collection === 'orders') {
-      @if (row['photo']) { <img class="completion-photo" [src]="row['photo']" alt="After maintenance"> }
-      <div class="form workflow">
-        @switch (row['status']) {
-          @case ('Open') {
-            <label>Technician<select [(ngModel)]="technician"><option value="">Choose technician</option>@for (user of matchingTechnicians; track user.id) { <option [value]="user.id">{{ user['name'] }}</option> }</select></label>
-            <div class="actions"><button (click)="transition('Assigned')">Assign</button><button class="secondary" (click)="transition('Cancelled')">Cancel order</button></div>
-          }
-          @case ('Assigned') {
-            <div class="actions"><button (click)="transition('InProgress')">Start work</button><button class="secondary" (click)="transition('Cancelled')">Cancel order</button></div>
-          }
-          @case ('InProgress') {
-            <label>Actual cost<input type="number" min="0" step="0.01" [(ngModel)]="actualCost"></label>
-            <label>After photo<input type="file" accept="image/jpeg,image/png,image/webp" (change)="photo($event)"></label>
-            <button (click)="transition('Completed')">Complete work</button>
-          }
-          @case ('Completed') {
-            <label>Reason for reopening<input [(ngModel)]="reason"></label>
-            <div class="actions"><button (click)="transition('Verified')">Verify work</button><button class="secondary" (click)="transition('Assigned')">Reopen</button></div>
-          }
+        @if (role === 'Admin') {
+          <a class="button" routerLink="/qr-labels" [queryParams]="{ search: asset.code }">Print QR label</a>
+          <a class="button" routerLink="/edit-asset" [queryParams]="{ id: asset.id }">Edit asset</a>
         }
+        @if (role !== 'Technician') { <a class="button primary" routerLink="/new-inspection" [queryParams]="{ assetId: asset.id }">New inspection</a> }
       </div>
     }
-  </section>
-  @if (page.collection === 'assets' && pageKey === 'asset-details') {
-    <section class="panel"><h2>Inspection history</h2>
-      @for (inspection of store.rows('inspections'); track inspection.id) {
-        @if (inspection['asset'] === row.id) { <div class="record-row"><div><strong>{{ inspection.id }}</strong><small>{{ inspection['notes'] }}</small></div><span>Condition {{ inspection['condition'] }}/5</span></div> }
+  </header>
+  @if (error) { <p class="notice error" role="alert">{{ error }}</p> }
+  <div class="columns">
+    <div class="stack">
+      <section class="panel">
+        <h2>Details</h2>
+        <dl class="facts">
+          <div><dt>Status</dt><dd><span class="status" [attr.data-status]="asset.status">{{ asset.status === 'Removed' ? 'Retired' : (asset.status | label) }}</span></dd></div>
+          <div><dt>Condition</dt><dd><span class="condition" [attr.data-rating]="asset.conditionRating">{{ asset.conditionRating ? asset.conditionRating + ' of 5' : 'Not inspected' }}</span></dd></div>
+          <div><dt>Last inspected</dt><dd>{{ asset.lastInspectedAt ? (asset.lastInspectedAt | date: 'd MMM y') : 'Never' }}</dd></div>
+          <div><dt>Installed</dt><dd>{{ asset.installDate | date: 'd MMM y' }}</dd></div>
+        </dl>
+      </section>
+      <section class="panel">
+        <h2>Inspections</h2>
+        <app-load-state [loader]="history" />
+        @if (history.data(); as items) {
+          @for (item of items; track item.id) {
+            <div class="record-row"><span><strong>{{ item.inspectedAt | date: 'd MMM y' }}, {{ item.inspectorName }}</strong><small>{{ item.notes || 'No notes' }}</small></span><span class="condition" [attr.data-rating]="item.conditionRating">{{ item.conditionRating }} of 5</span></div>
+          } @empty { <p class="muted" style="margin-top: 16px">{{ role === 'Technician' ? 'No inspections you can see.' : 'This asset has not been inspected yet.' }}</p> }
+        }
+      </section>
+      <section class="panel">
+        <h2>Work orders</h2>
+        <app-load-state [loader]="workOrders" />
+        @if (workOrders.data(); as orders) {
+          @for (order of orders.items; track order.id) {
+            <div class="record-row"><span><strong><a [routerLink]="['/work-orders', order.id]">{{ order.title }}</a></strong><small>Created {{ order.createdAt | date: 'd MMM y' }}</small></span><span class="status" [attr.data-status]="order.status">{{ order.status | label }}</span></div>
+          } @empty { <p class="muted" style="margin-top: 16px">{{ role === 'Technician' ? 'No work orders assigned to you.' : 'No work orders for this asset.' }}</p> }
+        }
+      </section>
+    </div>
+    <div class="stack">
+      <section class="panel"><h2>Location</h2><div class="form"><app-location-map [latitude]="asset.latitude" [longitude]="asset.longitude" /><p class="hint">{{ asset.latitude }}, {{ asset.longitude }}</p></div></section>
+      @if (asset.photoUrl) { <section class="panel"><h2>Photo</h2><div class="form"><img class="photo" [src]="asset.photoUrl" [alt]="asset.assetTypeName + ' ' + asset.code"></div></section> }
+      @if (role === 'Admin' && asset.status !== 'Removed') {
+        <section class="panel"><h2>Retire asset</h2>
+          @if (asset.status === 'UnderMaintenance') { <p class="muted">Finish or cancel its open work order first.</p> }
+          @else { <p class="muted">For an asset that is gone from the street. This is final.</p><div class="actions" style="margin-top: 16px"><button type="button" class="danger" [disabled]="busy" (click)="retire(asset)">Retire asset</button></div> }
+        </section>
       }
-      @if (!hasInspections(row.id)) { <p class="empty">No inspections recorded.</p> }
-    </section>
-  }
-} @else { <p class="panel empty">Choose a record to view its details.</p> }
+    </div>
+  </div>
+} @else if (state.error()) { <a class="button" style="justify-self: start" routerLink="/assets-list">Asset inventory</a> }

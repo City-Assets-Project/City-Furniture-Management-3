@@ -3,14 +3,14 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MaintenanceApi, describeError } from '../../../shared/maintenance/maintenance-api';
-import { MaintenanceAuth } from '../../../shared/maintenance/maintenance-auth';
+import { AuthService } from '../../../core/auth/auth.service';
 import { parseAssetCode } from '../../../shared/maintenance/maintenance-rules';
 import { Inspection, InspectionAsset } from '../../../shared/maintenance/maintenance-models';
+import { LabelPipe } from '../../../shared/ui/label.pipe';
 
-@Component({ standalone: true, selector: 'app-new-inspection', imports: [CommonModule, ReactiveFormsModule, RouterLink],
-  styleUrls: ['../../../shared/maintenance/maintenance.css'], templateUrl: './new-inspection.component.html' })
+@Component({ standalone: true, selector: 'app-new-inspection', imports: [CommonModule, ReactiveFormsModule, RouterLink, LabelPipe], templateUrl: './new-inspection.component.html' })
 export class NewInspectionComponent implements OnInit {
-  private readonly api = inject(MaintenanceApi); private readonly route = inject(ActivatedRoute); readonly auth = inject(MaintenanceAuth);
+  private readonly api = inject(MaintenanceApi); private readonly route = inject(ActivatedRoute); readonly auth = inject(AuthService);
   private readonly fb = inject(FormBuilder);
   readonly lookup = this.fb.nonNullable.group({value: ['', Validators.required]});
   readonly form = this.fb.nonNullable.group({conditionRating: [5, [Validators.required, Validators.min(1), Validators.max(5)]], notes: ['', Validators.maxLength(2000)]});

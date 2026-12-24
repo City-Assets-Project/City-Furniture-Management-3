@@ -1,5 +1,6 @@
 using CityAssets.Api.DTOs;
 using CityAssets.Api.DTOs.Assets;
+using CityAssets.Api.Security;
 using CityAssets.Api.Services;
 using CityAssets.Core.Constants;
 using Microsoft.AspNetCore.Authorization;
@@ -54,6 +55,7 @@ public class AssetsController : ApiControllerBase
     /// <response code="400">Invalid data, or the type or district does not exist.</response>
     /// <response code="403">Not an Admin.</response>
     [HttpPost]
+    [Audit("AssetCreated", "Asset")]
     [Authorize(Roles = RoleNames.Admin)]
     [ProducesResponseType(typeof(AssetDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
@@ -73,6 +75,7 @@ public class AssetsController : ApiControllerBase
     /// <response code="403">Not an Admin.</response>
     /// <response code="404">No asset with this id.</response>
     [HttpPut("{id:int}")]
+    [Audit("AssetUpdated", "Asset")]
     [Authorize(Roles = RoleNames.Admin)]
     [ProducesResponseType(typeof(AssetDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
@@ -90,6 +93,7 @@ public class AssetsController : ApiControllerBase
     /// <response code="403">Not an Admin.</response>
     /// <response code="404">No asset with this id.</response>
     [HttpPost("{id:int}/retire")]
+    [Audit("AssetRetired", "Asset")]
     [Authorize(Roles = RoleNames.Admin)]
     [ProducesResponseType(typeof(AssetDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]

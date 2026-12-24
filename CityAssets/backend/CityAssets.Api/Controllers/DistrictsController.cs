@@ -1,4 +1,5 @@
 using CityAssets.Api.DTOs.Districts;
+using CityAssets.Api.Security;
 using CityAssets.Api.Services;
 using CityAssets.Core.Constants;
 using Microsoft.AspNetCore.Authorization;
@@ -40,6 +41,7 @@ public class DistrictsController : ApiControllerBase
     /// <response code="403">Not an Admin.</response>
     /// <response code="409">The name is already used.</response>
     [HttpPost]
+    [Audit("DistrictCreated", "District")]
     [Authorize(Roles = RoleNames.Admin)]
     [ProducesResponseType(typeof(DistrictDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
@@ -58,6 +60,7 @@ public class DistrictsController : ApiControllerBase
     /// <response code="404">No district with this id.</response>
     /// <response code="409">The name is already used.</response>
     [HttpPut("{id:int}")]
+    [Audit("DistrictUpdated", "District")]
     [Authorize(Roles = RoleNames.Admin)]
     [ProducesResponseType(typeof(DistrictDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
@@ -74,6 +77,7 @@ public class DistrictsController : ApiControllerBase
     /// <response code="404">No district with this id.</response>
     /// <response code="409">Assets or users use this district.</response>
     [HttpDelete("{id:int}")]
+    [Audit("DistrictDeleted", "District")]
     [Authorize(Roles = RoleNames.Admin)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

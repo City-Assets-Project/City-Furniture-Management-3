@@ -6,16 +6,16 @@ import { ZXingScannerModule } from '@zxing/ngx-scanner';
 import { BarcodeFormat } from '@zxing/library';
 import { BrowserQRCodeReader } from '@zxing/browser';
 import { MaintenanceApi, describeError } from '../../../shared/maintenance/maintenance-api';
-import { MaintenanceAuth } from '../../../shared/maintenance/maintenance-auth';
+import { AuthService } from '../../../core/auth/auth.service';
 import { parseAssetCode } from '../../../shared/maintenance/maintenance-rules';
 import { InspectionAsset } from '../../../shared/maintenance/maintenance-models';
+import { LabelPipe } from '../../../shared/ui/label.pipe';
 
 @Component({ standalone: true, selector: 'app-qr-scanner',
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, ZXingScannerModule],
-  styleUrls: ['../../../shared/maintenance/maintenance.css'], templateUrl: './qr-scanner.component.html' })
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, LabelPipe, ZXingScannerModule], templateUrl: './qr-scanner.component.html' })
 export class QrScannerComponent implements OnDestroy {
   private readonly api = inject(MaintenanceApi); private readonly router = inject(Router);
-  readonly auth = inject(MaintenanceAuth);
+  readonly auth = inject(AuthService);
   readonly form = inject(FormBuilder).nonNullable.group({ code: ['', Validators.required] });
   readonly formats = [BarcodeFormat.QR_CODE];
   camera = false; devices: MediaDeviceInfo[] = []; device?: MediaDeviceInfo;

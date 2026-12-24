@@ -1,33 +1,47 @@
-<header class="page-header">
-  <div><h1>{{ page.title }}</h1><p>{{ page.description }}</p></div>
-  @if (page.create) { <a class="button" [routerLink]="['/', page.create]">＋ {{ pagesTitle(page.create) }}</a> }
-  @if (page.back) { <a class="button secondary" [routerLink]="['/', page.back]">Back</a> }
-</header>
+<header class="page-header"><div><h1>Citizen reports</h1><p>Damage reported by the public. Turn a report into a work order, or dismiss it.</p></div></header>
+<form class="filters" style="max-width: 260px" [formGroup]="filters">
+  <label>Show<select formControlName="status" (change)="apply()"><option value="">All reports</option><option value="New">New</option><option value="Converted">Converted</option><option value="Dismissed">Dismissed</option></select></label>
+</form>
 @if (error) { <p class="notice error" role="alert">{{ error }}</p> }
-@if (message) { <p class="notice" role="status">{{ message }}</p> }
-
-<section class="panel">
-  <label class="search">Search <input type="search" [(ngModel)]="filter" placeholder="Filter records"></label>
-  <div class="table-wrap"><table>
-    <thead><tr>
-      @for (key of page.columns; track key) { <th scope="col">{{ label(key) }}</th> }
-      @if (page.detail || page.collection === 'notifications' || page.collection === 'reports') { <th scope="col">Action</th> }
-    </tr></thead>
-    <tbody>
-    @for (row of rows; track row.id) {
-      <tr>
-        @for (key of page.columns; track key) {
-          <td>@if (key === 'status') { <span class="status" [attr.data-status]="row[key]">{{ display(row, key) }}</span> } @else { {{ display(row, key) }} }</td>
-        }
-        @if (page.detail) { <td><a [routerLink]="['/', page.detail]" [queryParams]="{ id: row.id }">{{ page.detail === 'edit-user' ? 'Edit' : 'Open' }}</a></td> }
-        @if (page.collection === 'notifications') { <td>@if (row['status'] === 'Unread') { <button class="secondary" type="button" (click)="updateStatus(row, 'Read')">Mark read</button> }</td> }
-        @if (page.collection === 'reports') { <td>
-          @if (row['status'] === 'New') { <button class="secondary" type="button" (click)="updateStatus(row, 'In review')">Review</button> }
-          @if (row['status'] === 'In review') { <button class="secondary" type="button" (click)="updateStatus(row, 'Resolved')">Resolve</button> }
-        </td> }
-      </tr>
+<app-load-state [loader]="list" />
+@if (list.data(); as p) {
+  @if (p.items.length) {
+    @for (item of p.items; track item.id) {
+      <article class="panel">
+        <div class="section-heading"><span class="muted">{{ item.createdAt | date: 'd MMM y, HH:mm' }}</span><span class="status" [attr.data-status]="item.status">{{ item.status }}</span></div>
+        <p style="margin: 12px 0; font-size: 18px; line-height: 26px; overflow-wrap: anywhere">{{ item.description }}</p>
+        @if (item.photoUrl) { <img class="photo" [src]="item.photoUrl" alt="Photo sent with the report"> }
+        <div class="section-heading" style="margin-top: 16px">
+          <span>
+            @if (item.assetId) { <a routerLink="/asset-details" [queryParams]="{ id: item.assetId }">{{ item.assetCode }}</a> } @else { <span class="muted">No asset chosen, near {{ item.latitude }}, {{ item.longitude }}</span> }
+          </span>
+          @if (item.status === 'New') {
+            <span class="actions"><button type="button" class="danger" (click)="dismiss(item)">Dismiss report</button><button type="button" (click)="open(item)">Create work order</button></span>
+          } @else if (item.workOrderId) { <a [routerLink]="['/work-orders', item.workOrderId]">Work order {{ item.workOrderId }}</a> }
+        </div>
+      </article>
     }
-    </tbody>
-  </table></div>
-  @if (!rows.length) { <p class="empty">No matching records.</p> }
-</section>
+    <app-pager [page]="p" (go)="go($event)" />
+  } @else { <div class="panel empty"><h2>No reports here</h2><p>New reports from the public appear on this page.</p></div> }
+}
+<dialog #dialog class="dialog wide" aria-labelledby="convert-title" (close)="report = null">
+  @if (report; as item) {
+    <h2 id="convert-title">Create work order</h2>
+    <p>{{ item.description }}</p>
+    <form class="form" [formGroup]="form" (ngSubmit)="convert()" novalidate>
+      @if (formError) { <p class="notice error" role="alert" style="margin: 0">{{ formError }}</p> }
+      @if (item.assetId) { <dl class="facts"><div><dt>Asset</dt><dd>{{ item.assetCode }}</dd></div></dl> }
+      @else {
+        <app-location-map [latitude]="item.latitude" [longitude]="item.longitude" />
+        <label>Damaged asset<select formControlName="assetId"><option [ngValue]="null">{{ nearby ? 'Choose the asset' : 'Loading nearby assets…' }}</option>@for (asset of nearby; track asset.id) { <option [ngValue]="asset.id">{{ asset.code }}, {{ asset.assetTypeName }}, {{ asset.street }}</option> }</select>
+          <span class="hint">{{ nearby?.length === 0 ? 'No active asset within about 1 km. Register the asset first.' : 'Active assets, closest to the reported place first.' }}</span><app-field-error [control]="form.controls.assetId" /></label>
+      }
+      <label>Title<input formControlName="title" placeholder="Repair the broken seat"><app-field-error [control]="form.controls.title" pattern="This field is required." /></label>
+      <div class="field-row">
+        <label>Priority<select formControlName="priority">@for (priority of priorities; track priority) { <option [value]="priority">{{ priority }}</option> }</select></label>
+        <label>Due<input type="datetime-local" formControlName="dueDate"><app-field-error [control]="form.controls.dueDate" /></label>
+      </div>
+      <div class="actions" style="margin-top: 8px"><button type="button" (click)="close()">Cancel</button><button class="primary" [disabled]="busy" [attr.aria-busy]="busy">{{ busy ? 'Saving…' : 'Create work order' }}</button></div>
+    </form>
+  }
+</dialog>

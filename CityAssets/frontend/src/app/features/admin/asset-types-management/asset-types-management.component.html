@@ -1,14 +1,40 @@
 <header class="page-header">
-  <div><h1>{{ page.title }}</h1><p>{{ page.description }}</p></div>
-  @if (page.create) { <a class="button" [routerLink]="['/', page.create]">＋ {{ pagesTitle(page.create) }}</a> }
-  @if (page.back) { <a class="button secondary" [routerLink]="['/', page.back]">Back</a> }
+  <div><h1>Asset types</h1><p>What the city looks after. The prefix starts every asset code of that type.</p></div>
+  <button type="button" class="primary" (click)="open(null)"><span class="icon" aria-hidden="true">add</span>Add asset type</button>
 </header>
 @if (error) { <p class="notice error" role="alert">{{ error }}</p> }
-@if (message) { <p class="notice" role="status">{{ message }}</p> }
-
-<section class="panel">
-  <form class="inline-form" (ngSubmit)="addSetting(setting.value) && (setting.value = '')">
-    <label>Name <input #setting required maxlength="100"></label><button>Add</button>
+<app-load-state [loader]="list" />
+@if (list.data(); as types) {
+  @if (types.length) {
+    <div class="table-wrap"><table>
+      <thead><tr><th>Name</th><th>Prefix</th><th>Example code</th><th class="number">Assets</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+        @for (type of types; track type.id) {
+          <tr>
+            <td><span class="with-icon"><span class="icon" aria-hidden="true">{{ type.iconName }}</span>{{ type.name }}</span></td>
+            <td>{{ type.prefix }}</td><td>{{ type.prefix }}-000001</td><td class="number">{{ type.assetCount | number }}</td>
+            <td><span class="actions" style="justify-content: flex-end">
+              @if (!type.assetCount) { <button type="button" class="small danger" [attr.aria-label]="'Delete ' + type.name" (click)="remove(type)">Delete</button> }
+              <button type="button" class="small" [attr.aria-label]="'Edit ' + type.name" (click)="open(type)">Edit</button>
+            </span></td>
+          </tr>
+        }
+      </tbody>
+    </table></div>
+    <p class="hint">A type can be deleted only when no asset uses it.</p>
+  } @else { <div class="panel empty"><h2>No asset types yet</h2><p>Add the first type to start registering assets.</p></div> }
+}
+<dialog #dialog class="dialog" aria-labelledby="type-title">
+  <h2 id="type-title">{{ editing ? 'Edit ' + editing.name : 'Add asset type' }}</h2>
+  <form class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    @if (formError) { <p class="notice error" role="alert" style="margin: 0">{{ formError }}</p> }
+    <label>Name<input formControlName="name" placeholder="Bench"><app-field-error [control]="form.controls.name" /></label>
+    <label>Prefix<input formControlName="prefix" maxlength="5" placeholder="BEN" style="text-transform: uppercase"><app-field-error [control]="form.controls.prefix" pattern="Use 2 to 5 English letters." /></label>
+    <label>Icon name
+      <span class="with-icon"><input formControlName="iconName" placeholder="event_seat">@if (form.controls.iconName.valid) { <span class="icon" aria-hidden="true">{{ form.controls.iconName.value }}</span> }</span>
+      <span class="hint">A Material Symbols name, for example event_seat, light or delete.</span>
+      <app-field-error [control]="form.controls.iconName" pattern="Use small letters, digits and _ only." />
+    </label>
+    <div class="actions" style="margin-top: 8px"><button type="button" (click)="close()">Cancel</button><button class="primary" [disabled]="busy" [attr.aria-busy]="busy">{{ busy ? 'Saving…' : 'Save asset type' }}</button></div>
   </form>
-  @for (row of rows; track row.id) { <div class="record-row">{{ row['name'] }}</div> }
-</section>
+</dialog>

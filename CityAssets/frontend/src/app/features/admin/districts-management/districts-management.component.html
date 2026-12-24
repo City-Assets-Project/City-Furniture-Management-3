@@ -1,14 +1,35 @@
 <header class="page-header">
-  <div><h1>{{ page.title }}</h1><p>{{ page.description }}</p></div>
-  @if (page.create) { <a class="button" [routerLink]="['/', page.create]">＋ {{ pagesTitle(page.create) }}</a> }
-  @if (page.back) { <a class="button secondary" [routerLink]="['/', page.back]">Back</a> }
+  <div><h1>Districts</h1><p>Areas of the city. Every asset and every inspector belongs to one.</p></div>
+  <button type="button" class="primary" (click)="open(null)"><span class="icon" aria-hidden="true">add</span>Add district</button>
 </header>
 @if (error) { <p class="notice error" role="alert">{{ error }}</p> }
-@if (message) { <p class="notice" role="status">{{ message }}</p> }
-
-<section class="panel">
-  <form class="inline-form" (ngSubmit)="addSetting(setting.value) && (setting.value = '')">
-    <label>Name <input #setting required maxlength="100"></label><button>Add</button>
+<app-load-state [loader]="list" />
+@if (list.data(); as districts) {
+  @if (districts.length) {
+    <div class="table-wrap"><table>
+      <thead><tr><th>Name</th><th class="number">Assets</th><th class="number">Users</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+        @for (district of districts; track district.id) {
+          <tr>
+            <td>{{ district.name }}</td>
+            <td class="number"><a routerLink="/assets-list" [queryParams]="{ districtId: district.id }" [attr.aria-label]="district.assetCount + ' assets in ' + district.name">{{ district.assetCount | number }}</a></td>
+            <td class="number"><a routerLink="/users-list" [queryParams]="{ districtId: district.id }" [attr.aria-label]="district.userCount + ' users in ' + district.name">{{ district.userCount | number }}</a></td>
+            <td><span class="actions" style="justify-content: flex-end">
+              @if (!district.assetCount && !district.userCount) { <button type="button" class="small danger" [attr.aria-label]="'Delete ' + district.name" (click)="remove(district)">Delete</button> }
+              <button type="button" class="small" [attr.aria-label]="'Rename ' + district.name" (click)="open(district)">Rename</button>
+            </span></td>
+          </tr>
+        }
+      </tbody>
+    </table></div>
+    <p class="hint">A district can be deleted only when no asset and no user belongs to it.</p>
+  } @else { <div class="panel empty"><h2>No districts yet</h2><p>Add the first district to start registering assets.</p></div> }
+}
+<dialog #dialog class="dialog" aria-labelledby="district-title">
+  <h2 id="district-title">{{ editing ? 'Rename ' + editing.name : 'Add district' }}</h2>
+  <form class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    @if (formError) { <p class="notice error" role="alert" style="margin: 0">{{ formError }}</p> }
+    <label>Name<input formControlName="name"><app-field-error [control]="form.controls.name" /></label>
+    <div class="actions" style="margin-top: 8px"><button type="button" (click)="close()">Cancel</button><button class="primary" [disabled]="busy" [attr.aria-busy]="busy">{{ busy ? 'Saving…' : 'Save district' }}</button></div>
   </form>
-  @for (row of rows; track row.id) { <div class="record-row">{{ row['name'] }}</div> }
-</section>
+</dialog>

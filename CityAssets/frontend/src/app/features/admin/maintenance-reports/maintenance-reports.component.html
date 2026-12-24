@@ -1,14 +1,39 @@
 <header class="page-header">
-  <div><h1>{{ page.title }}</h1><p>{{ page.description }}</p></div>
-  @if (page.create) { <a class="button" [routerLink]="['/', page.create]">＋ {{ pagesTitle(page.create) }}</a> }
-  @if (page.back) { <a class="button secondary" [routerLink]="['/', page.back]">Back</a> }
+  <div><h1>Maintenance reports</h1><p>Work orders created in the chosen period.</p></div>
+  <button type="button" [disabled]="!report.data() || exporting" [attr.aria-busy]="exporting" (click)="exportCsv()"><span class="icon" aria-hidden="true">download</span>{{ exporting ? 'Preparing…' : 'Export to CSV' }}</button>
 </header>
+<form class="filters" style="max-width: 560px" [formGroup]="period" (ngSubmit)="report.load()">
+  <label>From<input type="date" formControlName="from"></label><label>To<input type="date" formControlName="to"></label>
+  <span class="actions"><button class="primary" [disabled]="report.loading()">Show report</button></span>
+</form>
 @if (error) { <p class="notice error" role="alert">{{ error }}</p> }
-@if (message) { <p class="notice" role="status">{{ message }}</p> }
-
-<section class="panel">
-  <div class="section-heading"><h2>Orders by status</h2><button (click)="exportCsv()">Export CSV</button></div>
-  @for (status of ['Open', 'Assigned', 'InProgress', 'Completed', 'Verified', 'Cancelled']; track status) {
-    <div class="report-row"><span>{{ status === 'InProgress' ? 'In progress' : status }}</span><meter min="0" [max]="orders.length || 1" [value]="total(status)">{{ total(status) }}</meter><strong>{{ total(status) }}</strong></div>
-  }
-</section>
+<app-load-state [loader]="report" />
+@if (report.data(); as r) {
+  <div class="metrics">
+    <div>Work orders<strong>{{ r.totalOrders | number }}</strong></div><div>Repaired<strong>{{ r.finishedOrders | number }}</strong></div>
+    <div [class.alert]="r.overdueOrders">Overdue<strong>{{ r.overdueOrders | number }}</strong></div>
+    <div>Average repair time<strong>{{ r.averageRepairDays === null ? 'None' : (r.averageRepairDays | number: '1.0-1') + ' days' }}</strong></div>
+    <div>Total cost (JOD)<strong>{{ r.totalCost | number: '1.0-0' }}</strong></div>
+  </div>
+  @if (r.totalOrders) {
+    <div class="columns even">
+      @for (group of r.counts; track group.title) {
+        <section class="panel"><h2>{{ group.title }}</h2>
+          @for (row of group.rows; track row.name) { <div class="link-row"><span style="flex: 1">{{ row.name | label }}<span class="bar" [style.width.%]="row.share"></span></span><strong>{{ row.orders | number }}</strong></div> }
+        </section>
+      }
+    </div>
+    <section class="stack"><h2>By month</h2>
+      <div class="table-wrap"><table><thead><tr><th>Month</th><th class="number">Work orders</th><th class="number">Cost (JOD)</th></tr></thead>
+        <tbody>@for (row of r.months; track row.first) { <tr><td>{{ row.first | date: 'MMMM y' }}<span class="bar" [style.width.%]="row.share"></span></td><td class="number">{{ row.orders | number }}</td><td class="number">{{ row.cost | number: '1.2-2' }}</td></tr> }</tbody></table></div>
+    </section>
+    @for (group of r.groups; track group.title) {
+      <section class="stack"><h2>{{ group.title }}</h2>
+        @if (group.rows.length) {
+          <div class="table-wrap"><table><thead><tr><th>{{ group.column }}</th><th class="number">Work orders</th><th class="number">Repaired</th><th class="number">Average days</th><th class="number">Cost (JOD)</th></tr></thead>
+            <tbody>@for (row of group.rows; track row.name) { <tr><td>{{ row.name }}</td><td class="number">{{ row.orders | number }}</td><td class="number">{{ row.finished | number }}</td><td class="number">{{ row.averageRepairDays === null ? 'None' : (row.averageRepairDays | number: '1.0-1') }}</td><td class="number">{{ row.cost | number: '1.2-2' }}</td></tr> }</tbody></table></div>
+        } @else { <p class="muted">No work order in this period has a technician yet.</p> }
+      </section>
+    }
+  } @else { <div class="panel empty"><h2>No work orders in this period</h2><p>Choose earlier dates to see a report.</p></div> }
+}

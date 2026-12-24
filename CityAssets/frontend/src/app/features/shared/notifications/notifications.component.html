@@ -1,33 +1,25 @@
 <header class="page-header">
-  <div><h1>{{ page.title }}</h1><p>{{ page.description }}</p></div>
-  @if (page.create) { <a class="button" [routerLink]="['/', page.create]">＋ {{ pagesTitle(page.create) }}</a> }
-  @if (page.back) { <a class="button secondary" [routerLink]="['/', page.back]">Back</a> }
+  <div><h1>Notifications</h1><p>{{ unread.count() ? unread.count() + ' unread' : 'You are up to date.' }}</p></div>
+  <button type="button" [disabled]="!unread.count()" (click)="readAll()">Mark all as read</button>
 </header>
+<form class="filters" [formGroup]="filters" style="max-width: 260px">
+  <label>Show<select formControlName="unreadOnly" (change)="apply()"><option value="">All notifications</option><option value="true">Unread only</option></select></label>
+</form>
 @if (error) { <p class="notice error" role="alert">{{ error }}</p> }
-@if (message) { <p class="notice" role="status">{{ message }}</p> }
-
-<section class="panel">
-  <label class="search">Search <input type="search" [(ngModel)]="filter" placeholder="Filter records"></label>
-  <div class="table-wrap"><table>
-    <thead><tr>
-      @for (key of page.columns; track key) { <th scope="col">{{ label(key) }}</th> }
-      @if (page.detail || page.collection === 'notifications' || page.collection === 'reports') { <th scope="col">Action</th> }
-    </tr></thead>
-    <tbody>
-    @for (row of rows; track row.id) {
-      <tr>
-        @for (key of page.columns; track key) {
-          <td>@if (key === 'status') { <span class="status" [attr.data-status]="row[key]">{{ display(row, key) }}</span> } @else { {{ display(row, key) }} }</td>
-        }
-        @if (page.detail) { <td><a [routerLink]="['/', page.detail]" [queryParams]="{ id: row.id }">{{ page.detail === 'edit-user' ? 'Edit' : 'Open' }}</a></td> }
-        @if (page.collection === 'notifications') { <td>@if (row['status'] === 'Unread') { <button class="secondary" type="button" (click)="updateStatus(row, 'Read')">Mark read</button> }</td> }
-        @if (page.collection === 'reports') { <td>
-          @if (row['status'] === 'New') { <button class="secondary" type="button" (click)="updateStatus(row, 'In review')">Review</button> }
-          @if (row['status'] === 'In review') { <button class="secondary" type="button" (click)="updateStatus(row, 'Resolved')">Resolve</button> }
-        </td> }
-      </tr>
-    }
-    </tbody>
-  </table></div>
-  @if (!rows.length) { <p class="empty">No matching records.</p> }
-</section>
+<app-load-state [loader]="list" />
+@if (list.data(); as p) {
+  @if (p.items.length) {
+    <section class="panel">
+      @for (item of p.items; track item.id) {
+        <div class="record-row" [class.unread]="!item.isRead">
+          <span><strong>{{ item.title }}@if (!item.isRead) { <span class="visually-hidden"> (unread)</span> }</strong>{{ item.message }}<br><small>{{ item.createdAt | date: 'd MMM y, HH:mm' }}</small></span>
+          @if (item.link) { <button type="button" class="small" (click)="open(item)" [attr.aria-label]="'Open: ' + item.message">Open</button> }
+          @else if (!item.isRead) { <button type="button" class="small" (click)="open(item)">Mark as read</button> }
+        </div>
+      }
+    </section>
+    <app-pager [page]="p" (go)="go($event)" />
+  } @else {
+    <div class="panel empty"><h2>No {{ filters.value['unreadOnly'] ? 'unread ' : '' }}notifications</h2><p>You are told here when a work order needs you.</p></div>
+  }
+}

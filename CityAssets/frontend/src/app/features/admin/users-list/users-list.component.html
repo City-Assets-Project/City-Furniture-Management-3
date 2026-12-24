@@ -1,33 +1,31 @@
 <header class="page-header">
-  <div><h1>{{ page.title }}</h1><p>{{ page.description }}</p></div>
-  @if (page.create) { <a class="button" [routerLink]="['/', page.create]">＋ {{ pagesTitle(page.create) }}</a> }
-  @if (page.back) { <a class="button secondary" [routerLink]="['/', page.back]">Back</a> }
+  <div><h1>Users</h1><p>Staff accounts, their roles and districts.</p></div>
+  <a class="button primary" routerLink="/create-user"><span class="icon" aria-hidden="true">person_add</span>Create user</a>
 </header>
-@if (error) { <p class="notice error" role="alert">{{ error }}</p> }
-@if (message) { <p class="notice" role="status">{{ message }}</p> }
-
-<section class="panel">
-  <label class="search">Search <input type="search" [(ngModel)]="filter" placeholder="Filter records"></label>
-  <div class="table-wrap"><table>
-    <thead><tr>
-      @for (key of page.columns; track key) { <th scope="col">{{ label(key) }}</th> }
-      @if (page.detail || page.collection === 'notifications' || page.collection === 'reports') { <th scope="col">Action</th> }
-    </tr></thead>
-    <tbody>
-    @for (row of rows; track row.id) {
-      <tr>
-        @for (key of page.columns; track key) {
-          <td>@if (key === 'status') { <span class="status" [attr.data-status]="row[key]">{{ display(row, key) }}</span> } @else { {{ display(row, key) }} }</td>
-        }
-        @if (page.detail) { <td><a [routerLink]="['/', page.detail]" [queryParams]="{ id: row.id }">{{ page.detail === 'edit-user' ? 'Edit' : 'Open' }}</a></td> }
-        @if (page.collection === 'notifications') { <td>@if (row['status'] === 'Unread') { <button class="secondary" type="button" (click)="updateStatus(row, 'Read')">Mark read</button> }</td> }
-        @if (page.collection === 'reports') { <td>
-          @if (row['status'] === 'New') { <button class="secondary" type="button" (click)="updateStatus(row, 'In review')">Review</button> }
-          @if (row['status'] === 'In review') { <button class="secondary" type="button" (click)="updateStatus(row, 'Resolved')">Resolve</button> }
-        </td> }
-      </tr>
-    }
-    </tbody>
-  </table></div>
-  @if (!rows.length) { <p class="empty">No matching records.</p> }
-</section>
+<form class="filters" [formGroup]="filters" (ngSubmit)="apply()">
+  <label>Search<input type="search" formControlName="search" maxlength="100" placeholder="Name, email or phone"></label>
+  <label>Role<select formControlName="role"><option value="">All roles</option>@for (role of roles; track role) { <option [value]="role">{{ role }}</option> }</select></label>
+  <label>District<select formControlName="districtId"><option value="">All districts</option>@for (d of districts.data(); track d.id) { <option [value]="d.id">{{ d.name }}</option> }</select></label>
+  <label>Account<select formControlName="isActive"><option value="">All accounts</option><option value="true">Active</option><option value="false">Deactivated</option></select></label>
+  <span class="actions"><button>Filter</button><button type="button" class="quiet" (click)="reset()">Clear</button></span>
+</form>
+<app-load-state [loader]="list" />
+@if (list.data(); as p) {
+  @if (p.items.length) {
+    <div class="table-wrap" [attr.aria-busy]="list.loading()">
+      <table>
+        <thead><tr><th>Name</th><th>Phone</th><th>Role</th><th>District</th><th>Account</th></tr></thead>
+        <tbody>
+          @for (user of p.items; track user.id) {
+            <tr>
+              <td><a routerLink="/edit-user" [queryParams]="{ id: user.id }">{{ user.fullName }}</a><small>{{ user.email }}</small></td>
+              <td>{{ user.phoneNumber }}</td><td>{{ user.role }}</td><td>{{ user.districtName ?? 'None' }}</td>
+              <td><span class="status" [attr.data-status]="user.isActive ? 'Active' : 'Removed'">{{ user.isActive ? 'Active' : 'Deactivated' }}</span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pager [page]="p" (go)="go($event)" />
+  } @else { <div class="panel empty"><h2>No users found</h2><p>Change or clear the filters to see more accounts.</p><button type="button" (click)="reset()">Clear filters</button></div> }
+}

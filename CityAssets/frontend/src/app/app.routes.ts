@@ -1,34 +1,53 @@
-import { Routes } from '@angular/router';
-import { maintenanceGuard } from './shared/maintenance/maintenance-auth';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
+import { guestGuard, roleGuard } from './core/auth/auth.guard';
+
+const staff = [roleGuard()];
+const admin = [roleGuard('Admin')];
+const inspection = [roleGuard('Admin', 'Inspector')];
+
 export const routes: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
-  { path: 'maintenance-access', loadComponent: () => import('./features/public/maintenance-access/maintenance-access.component').then(m => m.MaintenanceAccessComponent) },
-  { path: 'login', loadComponent: () => import('./features/public/login/login.component').then(m => m.LoginComponent) },
-  { path: 'my-profile', loadComponent: () => import('./features/shared/my-profile/my-profile.component').then(m => m.MyProfileComponent) },
-  { path: 'dashboard', loadComponent: () => import('./features/shared/dashboard/dashboard.component').then(m => m.DashboardComponent) },
-  { path: 'users-list', loadComponent: () => import('./features/admin/users-list/users-list.component').then(m => m.UsersListComponent) },
-  { path: 'create-user', loadComponent: () => import('./features/admin/create-user/create-user.component').then(m => m.CreateUserComponent) },
-  { path: 'edit-user', loadComponent: () => import('./features/admin/edit-user/edit-user.component').then(m => m.EditUserComponent) },
-  { path: 'asset-types-management', loadComponent: () => import('./features/admin/asset-types-management/asset-types-management.component').then(m => m.AssetTypesManagementComponent) },
-  { path: 'districts-management', loadComponent: () => import('./features/admin/districts-management/districts-management.component').then(m => m.DistrictsManagementComponent) },
-  { path: 'assets-list', loadComponent: () => import('./features/shared/assets-list/assets-list.component').then(m => m.AssetsListComponent) },
-  { path: 'assets-map', loadComponent: () => import('./features/shared/assets-map/assets-map.component').then(m => m.AssetsMapComponent) },
-  { path: 'asset-details', loadComponent: () => import('./features/shared/asset-details/asset-details.component').then(m => m.AssetDetailsComponent) },
-  { path: 'create-asset', loadComponent: () => import('./features/admin/create-asset/create-asset.component').then(m => m.CreateAssetComponent) },
-  { path: 'edit-asset', loadComponent: () => import('./features/admin/edit-asset/edit-asset.component').then(m => m.EditAssetComponent) },
-  { path: 'qr-labels', loadComponent: () => import('./features/admin/qr-labels/qr-labels.component').then(m => m.QrLabelsComponent) },
-  { path: 'scan-result', loadComponent: () => import('./features/inspector/scan-result/scan-result.component').then(m => m.ScanResultComponent) },
-  { path: 'qr-scanner', canActivate: [maintenanceGuard(['Admin', 'Inspector'])], loadComponent: () => import('./features/inspector/qr-scanner/qr-scanner.component').then(m => m.QrScannerComponent) },
-  { path: 'new-inspection', canActivate: [maintenanceGuard(['Admin', 'Inspector'])], loadComponent: () => import('./features/inspector/new-inspection/new-inspection.component').then(m => m.NewInspectionComponent) },
-  { path: 'work-orders-list', canActivate: [maintenanceGuard(['Admin', 'Inspector', 'Technician'])], loadComponent: () => import('./features/shared/work-orders-list/work-orders-list.component').then(m => m.WorkOrdersListComponent) },
-  { path: 'work-order-details', canActivate: [maintenanceGuard(['Admin', 'Inspector', 'Technician'])], loadComponent: () => import('./features/shared/work-order-details/work-order-details.component').then(m => m.WorkOrderDetailsComponent) },
-  { path: 'work-orders/:id', canActivate: [maintenanceGuard(['Admin', 'Inspector', 'Technician'])], loadComponent: () => import('./features/shared/work-order-details/work-order-details.component').then(m => m.WorkOrderDetailsComponent) },
-  { path: 'create-work-order', canActivate: [maintenanceGuard(['Admin', 'Inspector'])], loadComponent: () => import('./features/inspector/create-work-order/create-work-order.component').then(m => m.CreateWorkOrderComponent) },
-  { path: 'my-work-orders', canActivate: [maintenanceGuard(['Technician'])], loadComponent: () => import('./features/technician/my-work-orders/my-work-orders.component').then(m => m.MyWorkOrdersComponent) },
-  { path: 'notifications', loadComponent: () => import('./features/shared/notifications/notifications.component').then(m => m.NotificationsComponent) },
-  { path: 'maintenance-reports', loadComponent: () => import('./features/admin/maintenance-reports/maintenance-reports.component').then(m => m.MaintenanceReportsComponent) },
-  { path: 'audit-logs', loadComponent: () => import('./features/admin/audit-logs/audit-logs.component').then(m => m.AuditLogsComponent) },
-  { path: 'public-damage-report', loadComponent: () => import('./features/public/public-damage-report/public-damage-report.component').then(m => m.PublicDamageReportComponent) },
-  { path: 'citizen-reports-management', loadComponent: () => import('./features/admin/citizen-reports-management/citizen-reports-management.component').then(m => m.CitizenReportsManagementComponent) },
-  { path: '**', redirectTo: 'dashboard' }
+
+  // Public
+  { path: 'login', title: 'Sign in | CityAssets', canActivate: [guestGuard], loadComponent: () => import('./features/public/login/login.component').then(m => m.LoginComponent) },
+  { path: 'maintenance-access', redirectTo: 'login' },
+  { path: 'public-damage-report', title: 'Report damage | CityAssets', loadComponent: () => import('./features/public/public-damage-report/public-damage-report.component').then(m => m.PublicDamageReportComponent) },
+
+  // Everyone who is signed in. The API limits what each role sees.
+  { path: 'dashboard', title: 'Dashboard | CityAssets', canActivate: staff, loadComponent: () => import('./features/shared/dashboard/dashboard.component').then(m => m.DashboardComponent) },
+  { path: 'my-profile', title: 'My profile | CityAssets', canActivate: staff, loadComponent: () => import('./features/shared/my-profile/my-profile.component').then(m => m.MyProfileComponent) },
+  { path: 'notifications', title: 'Notifications | CityAssets', canActivate: staff, loadComponent: () => import('./features/shared/notifications/notifications.component').then(m => m.NotificationsComponent) },
+  { path: 'assets-list', title: 'Asset inventory | CityAssets', canActivate: staff, loadComponent: () => import('./features/shared/assets-list/assets-list.component').then(m => m.AssetsListComponent) },
+  { path: 'assets-map', title: 'Assets map | CityAssets', canActivate: staff, loadComponent: () => import('./features/shared/assets-map/assets-map.component').then(m => m.AssetsMapComponent) },
+  { path: 'asset-details', title: 'Asset details | CityAssets', canActivate: staff, loadComponent: () => import('./features/shared/asset-details/asset-details.component').then(m => m.AssetDetailsComponent) },
+  { path: 'work-orders-list', title: 'Work orders | CityAssets', canActivate: staff, loadComponent: () => import('./features/shared/work-orders-list/work-orders-list.component').then(m => m.WorkOrdersListComponent) },
+  { path: 'work-order-details', title: 'Work order | CityAssets', canActivate: staff, loadComponent: () => import('./features/shared/work-order-details/work-order-details.component').then(m => m.WorkOrderDetailsComponent) },
+  { path: 'work-orders/:id', title: 'Work order | CityAssets', canActivate: staff, loadComponent: () => import('./features/shared/work-order-details/work-order-details.component').then(m => m.WorkOrderDetailsComponent) },
+
+  // Admin
+  { path: 'users-list', title: 'Users | CityAssets', canActivate: admin, loadComponent: () => import('./features/admin/users-list/users-list.component').then(m => m.UsersListComponent) },
+  { path: 'create-user', title: 'Create user | CityAssets', canActivate: admin, loadComponent: () => import('./features/admin/create-user/create-user.component').then(m => m.CreateUserComponent) },
+  { path: 'edit-user', title: 'Edit user | CityAssets', canActivate: admin, loadComponent: () => import('./features/admin/edit-user/edit-user.component').then(m => m.EditUserComponent) },
+  { path: 'asset-types-management', title: 'Asset types | CityAssets', canActivate: admin, loadComponent: () => import('./features/admin/asset-types-management/asset-types-management.component').then(m => m.AssetTypesManagementComponent) },
+  { path: 'districts-management', title: 'Districts | CityAssets', canActivate: admin, loadComponent: () => import('./features/admin/districts-management/districts-management.component').then(m => m.DistrictsManagementComponent) },
+  { path: 'create-asset', title: 'Register asset | CityAssets', canActivate: admin, loadComponent: () => import('./features/admin/create-asset/create-asset.component').then(m => m.CreateAssetComponent) },
+  { path: 'edit-asset', title: 'Edit asset | CityAssets', canActivate: admin, loadComponent: () => import('./features/admin/edit-asset/edit-asset.component').then(m => m.EditAssetComponent) },
+  { path: 'qr-labels', title: 'QR labels | CityAssets', canActivate: admin, loadComponent: () => import('./features/admin/qr-labels/qr-labels.component').then(m => m.QrLabelsComponent) },
+  { path: 'maintenance-reports', title: 'Maintenance reports | CityAssets', canActivate: admin, loadComponent: () => import('./features/admin/maintenance-reports/maintenance-reports.component').then(m => m.MaintenanceReportsComponent) },
+  { path: 'audit-logs', title: 'Audit log | CityAssets', canActivate: admin, loadComponent: () => import('./features/admin/audit-logs/audit-logs.component').then(m => m.AuditLogsComponent) },
+  { path: 'citizen-reports-management', title: 'Citizen reports | CityAssets', canActivate: admin, loadComponent: () => import('./features/admin/citizen-reports-management/citizen-reports-management.component').then(m => m.CitizenReportsManagementComponent) },
+
+  // Admin and inspector
+  { path: 'scan-result', title: 'Scan result | CityAssets', canActivate: inspection, loadComponent: () => import('./features/inspector/scan-result/scan-result.component').then(m => m.ScanResultComponent) },
+  { path: 'qr-scanner', title: 'QR scanner | CityAssets', canActivate: inspection, loadComponent: () => import('./features/inspector/qr-scanner/qr-scanner.component').then(m => m.QrScannerComponent) },
+  { path: 'new-inspection', title: 'New inspection | CityAssets', canActivate: inspection, loadComponent: () => import('./features/inspector/new-inspection/new-inspection.component').then(m => m.NewInspectionComponent) },
+  { path: 'create-work-order', title: 'Create work order | CityAssets', canActivate: inspection, loadComponent: () => import('./features/inspector/create-work-order/create-work-order.component').then(m => m.CreateWorkOrderComponent) },
+  // The link inside a printed QR label.
+  { path: 'assets/scan/:code', redirectTo: ({ params }) => inject(Router).createUrlTree(['/new-inspection'], { queryParams: { code: params['code'] } }) },
+
+  // Technician
+  { path: 'my-work-orders', title: 'My work orders | CityAssets', canActivate: [roleGuard('Technician')], loadComponent: () => import('./features/technician/my-work-orders/my-work-orders.component').then(m => m.MyWorkOrdersComponent) },
+
+  { path: '**', redirectTo: 'dashboard' },
 ];

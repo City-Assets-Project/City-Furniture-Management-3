@@ -1,17 +1,68 @@
-<section class="card maintenance"><p class="tag">MAINTENANCE · WORKFLOW</p><h1>Work order details</h1>
-    <p class="subtle">{{auth.user()?.fullName}} · {{auth.user()?.role}} · <a routerLink="/maintenance-access">Switch account</a></p>
-    <div class="actions"><a class="button" routerLink="/work-orders-list">All orders</a><a class="button" *ngIf="auth.user()?.role === 'Technician'" routerLink="/my-work-orders">My orders</a><button *ngIf="order" (click)="load(order.id)" [disabled]="busy">Refresh</button></div>
-    <form *ngIf="!order" class="form-grid" [formGroup]="lookup" (ngSubmit)="load(lookup.controls.id.value)"><label>Order ID<input type="number" min="1" formControlName="id"></label><button [disabled]="lookup.invalid || busy">Open order</button></form>
-    <p *ngIf="busy" aria-live="polite">Working…</p><p class="error" role="alert" *ngIf="error">{{error}}</p><p class="success" *ngIf="message" role="status">{{message}}</p>
-    <ng-container *ngIf="order as w"><h2>#{{w.id}} · {{w.title}}</h2><div class="actions"><span class="status">{{w.status}}</span><span class="priority">{{w.priority}}</span><span class="status overdue" *ngIf="w.isOverdue">Overdue</span></div><p>{{w.description}}</p>
-      <dl class="details"><div><dt>Asset</dt><dd>{{w.assetCode}} · {{w.assetType}}</dd></div><div><dt>Asset status</dt><dd>{{w.assetStatus}}</dd></div><div><dt>Location</dt><dd>{{w.district}}, {{w.street}}</dd></div><div><dt>Inspection</dt><dd>{{w.inspectionId ?? '—'}}</dd></div><div><dt>Created by</dt><dd>{{w.createdByName}}</dd></div><div><dt>Technician</dt><dd>{{w.technicianName || 'Unassigned'}}</dd></div><div><dt>Due date</dt><dd>{{w.dueDate | date:'medium'}}</dd></div><div><dt>Actual cost (JOD)</dt><dd>{{w.actualCost === null ? '—' : (w.actualCost | number:'1.2-2')}}</dd></div></dl>
-      <h2>Timeline</h2><ul class="timeline"><li>Created: {{w.createdAt | date:'medium'}}</li><li *ngIf="w.assignedAt">Assigned: {{w.assignedAt | date:'medium'}}</li><li *ngIf="w.startedAt">Started: {{w.startedAt | date:'medium'}}</li><li *ngIf="w.completedAt">Completed: {{w.completedAt | date:'medium'}}</li><li *ngIf="w.verifiedAt">Verified: {{w.verifiedAt | date:'medium'}}</li></ul>
-      <p *ngIf="w.reopenReason" class="notice">Reopen reason: {{w.reopenReason}}</p>
-      <div class="details" *ngIf="w.beforePhotoUrl || w.afterPhotoUrl"><div *ngIf="w.beforePhotoUrl"><dt>Before repair</dt><img class="photo" [src]="w.beforePhotoUrl" alt="Before repair"></div><div *ngIf="w.afterPhotoUrl"><dt>After repair</dt><img class="photo" [src]="w.afterPhotoUrl" alt="After repair"></div></div>
-      <h2>Available actions</h2><p class="notice" *ngIf="!actions.length">No transitions are available for your role and the current state.</p>
-      <form *ngIf="can('assign')" class="form-grid" [formGroup]="assignForm" (ngSubmit)="assign()"><label>Eligible technician<select formControlName="technicianId"><option [ngValue]="0">Choose technician</option><option *ngFor="let t of technicians" [ngValue]="t.id">{{t.fullName}}</option></select></label><p *ngIf="!technicians.length">No active technician has the required specialty.</p><button class="primary" [disabled]="busy || assignForm.invalid">Assign</button></form>
-      <div class="actions"><button *ngIf="can('start')" class="primary" (click)="transition('start')" [disabled]="busy">Start repair</button><button *ngIf="can('verify')" class="primary" (click)="transition('verify')" [disabled]="busy">Verify repair</button><button *ngIf="can('cancel')" class="danger" (click)="cancel()" [disabled]="busy">Cancel order</button></div>
-      <form *ngIf="can('complete')" class="form-grid" [formGroup]="completeForm" (ngSubmit)="complete()"><label>Actual cost (JOD)<input type="number" min="0" step="0.01" formControlName="actualCost"></label><label>After photo (required)<input type="file" accept="image/jpeg,image/png" (change)="upload($event)" [disabled]="busy || uploading"></label><p *ngIf="uploading">Uploading…</p><img class="photo" *ngIf="afterPhotoUrl" [src]="afterPhotoUrl" alt="Uploaded repair photo"><button class="primary" [disabled]="busy || uploading || completeForm.invalid || !afterPhotoUrl">Complete repair</button></form>
-      <form *ngIf="can('reopen')" class="form-grid" [formGroup]="reopenForm" (ngSubmit)="reopen()"><label>Reason for reopening<textarea maxlength="1000" formControlName="reason"></textarea></label><button [disabled]="busy || reopenForm.invalid">Reopen order</button></form>
-    </ng-container>
-  </section>
+@if (loading && !order) { <p class="panel muted" role="status">Loading…</p> }
+@if (order; as w) {
+  <header class="page-header">
+    <div><h1>{{ w.title }}</h1>
+      <p class="actions" style="margin-top: 8px"><span class="status" [attr.data-status]="w.status">{{ w.status | label }}</span>@if (w.isOverdue) { <span class="status overdue">Overdue</span> }<span class="priority" [attr.data-priority]="w.priority">{{ w.priority }}</span><span>Order {{ w.id }}</span></p></div>
+    <a class="button" [routerLink]="auth.user()?.role === 'Technician' ? '/my-work-orders' : '/work-orders-list'">All work orders</a>
+  </header>
+}
+@if (error) { <div class="notice error" role="alert">{{ error }} @if (!order) { <a [routerLink]="auth.user()?.role === 'Technician' ? '/my-work-orders' : '/work-orders-list'">All work orders</a> }</div> }
+@if (order; as w) {
+  <div class="columns">
+    <div class="stack">
+      <section class="panel"><h2>Details</h2>
+        <p style="margin-top: 12px; overflow-wrap: anywhere">{{ w.description }}</p>
+        <dl class="facts">
+          <div><dt>Asset</dt><dd><a routerLink="/asset-details" [queryParams]="{ id: w.assetId }">{{ w.assetCode }}</a>, {{ w.assetType }}</dd></div>
+          <div><dt>Location</dt><dd>{{ w.street }}, {{ w.district }}</dd></div>
+          <div><dt>Technician</dt><dd>{{ w.technicianName || 'Not assigned' }}</dd></div>
+          <div><dt>Due</dt><dd>{{ w.dueDate | date: 'd MMM y, HH:mm' }}</dd></div>
+          <div><dt>Created by</dt><dd>{{ w.createdByName }}</dd></div>
+          <div><dt>Cost (JOD)</dt><dd>{{ w.actualCost === null ? 'Not known yet' : (w.actualCost | number: '1.2-2') }}</dd></div>
+        </dl>
+      </section>
+      @if (w.reopenReason) { <p class="notice warning"><strong>Reopened</strong>{{ w.reopenReason }}</p> }
+      @if (w.beforePhotoUrl || w.afterPhotoUrl) {
+        <section class="panel"><h2>Photos</h2><div class="photos">
+          @if (w.beforePhotoUrl) { <figure><img class="photo" [src]="w.beforePhotoUrl" alt="Before the repair"><figcaption>Before</figcaption></figure> }
+          @if (w.afterPhotoUrl) { <figure><img class="photo" [src]="w.afterPhotoUrl" alt="After the repair"><figcaption>After</figcaption></figure> }
+        </div></section>
+      }
+    </div>
+    <div class="stack">
+      @if (can('assign')) {
+        <section class="panel"><h2>Assign a technician</h2>
+          @if (technicians.length) {
+            <form class="form" [formGroup]="assignForm" (ngSubmit)="assign()">
+              <label>Technician<select formControlName="technicianId"><option [ngValue]="null">Choose a technician</option>@for (t of technicians; track t.id) { <option [ngValue]="t.id">{{ t.fullName }}</option> }</select><span class="hint">Active technicians who repair this asset type.</span><app-field-error [control]="assignForm.controls.technicianId" /></label>
+              <button class="primary" [disabled]="busy" [attr.aria-busy]="busy === 'assign'">{{ busy === 'assign' ? 'Saving…' : 'Assign technician' }}</button>
+            </form>
+          } @else { <p class="muted" style="margin-top: 12px">No active technician repairs this asset type. <a routerLink="/users-list" [queryParams]="{ role: 'Technician' }">Add the specialty to a technician</a> first.</p> }
+        </section>
+      }
+      @if (can('start')) { <section class="panel"><h2>Ready to start</h2><div class="actions" style="margin-top: 16px"><button type="button" class="primary" [disabled]="busy" (click)="transition('start')">Start repair</button></div></section> }
+      @if (can('complete')) {
+        <section class="panel"><h2>Complete the repair</h2>
+          <form class="form" [formGroup]="completeForm" (ngSubmit)="complete()">
+            <label>Cost (JOD)<input type="number" min="0" step="0.01" formControlName="actualCost"><app-field-error [control]="completeForm.controls.actualCost" /></label>
+            <label>Photo after the repair<input type="file" accept="image/jpeg,image/png" (change)="upload($event)" [disabled]="busy || uploading"><span class="hint">JPEG or PNG, up to 5 MB.</span></label>
+            @if (uploading) { <p class="muted" role="status">Uploading photo…</p> }
+            @if (afterPhotoUrl) { <img class="photo" [src]="afterPhotoUrl" alt="Uploaded repair photo"> }
+            <button class="primary" [disabled]="busy || uploading" [attr.aria-busy]="busy === 'complete'">{{ busy === 'complete' ? 'Saving…' : 'Complete repair' }}</button>
+          </form></section>
+      }
+      @if (can('verify')) {
+        <section class="panel"><h2>Check the repair</h2>
+          <p class="muted" style="margin-top: 12px">Verify it if the photo shows a finished repair. If not, send it back with a reason.</p>
+          <div class="actions" style="margin-top: 16px"><button type="button" class="primary" [disabled]="busy" (click)="transition('verify')">Verify repair</button></div>
+          <form class="form" [formGroup]="reopenForm" (ngSubmit)="reopen()">
+            <label>Reason to send it back<textarea rows="3" formControlName="reason"></textarea><app-field-error [control]="reopenForm.controls.reason" pattern="This field is required." /></label>
+            <button [disabled]="busy">Reopen order</button>
+          </form></section>
+      }
+      <section class="panel"><h2>Timeline</h2>
+        <ol class="steps">@for (step of timeline; track step.label) { <li><span [class.muted]="!step.at">{{ step.label }}</span><time>{{ step.at ? (step.at | date: 'd MMM y, HH:mm') : 'Not yet' }}</time></li> }</ol></section>
+      @if (can('cancel')) { <section class="panel"><h2>Cancel the order</h2><p class="muted">For a repair that is not needed any more. This is final.</p><div class="actions" style="margin-top: 16px"><button type="button" class="danger" [disabled]="busy" (click)="cancel()">Cancel work order</button></div></section> }
+    </div>
+  </div>
+}

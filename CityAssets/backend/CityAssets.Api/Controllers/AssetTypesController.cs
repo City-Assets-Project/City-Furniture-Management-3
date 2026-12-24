@@ -1,4 +1,5 @@
 using CityAssets.Api.DTOs.AssetTypes;
+using CityAssets.Api.Security;
 using CityAssets.Api.Services;
 using CityAssets.Core.Constants;
 using Microsoft.AspNetCore.Authorization;
@@ -40,6 +41,7 @@ public class AssetTypesController : ApiControllerBase
     /// <response code="403">Not an Admin.</response>
     /// <response code="409">The name or the prefix is already used.</response>
     [HttpPost]
+    [Audit("AssetTypeCreated", "AssetType")]
     [Authorize(Roles = RoleNames.Admin)]
     [ProducesResponseType(typeof(AssetTypeDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
@@ -58,6 +60,7 @@ public class AssetTypesController : ApiControllerBase
     /// <response code="404">No asset type with this id.</response>
     /// <response code="409">Duplicate name or prefix, or a prefix change on a type that has assets.</response>
     [HttpPut("{id:int}")]
+    [Audit("AssetTypeUpdated", "AssetType")]
     [Authorize(Roles = RoleNames.Admin)]
     [ProducesResponseType(typeof(AssetTypeDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
@@ -74,6 +77,7 @@ public class AssetTypesController : ApiControllerBase
     /// <response code="404">No asset type with this id.</response>
     /// <response code="409">Assets use this type.</response>
     [HttpDelete("{id:int}")]
+    [Audit("AssetTypeDeleted", "AssetType")]
     [Authorize(Roles = RoleNames.Admin)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

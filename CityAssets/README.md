@@ -4,7 +4,7 @@
 
 Repository: https://github.com/City-Assets-Project/City-Assets
 
-**Status:** Standalone pages are grouped by role. Inspection, QR scanning, and work-order screens use the .NET API. Other workspace screens use browser-local demo data.
+**Status:** Standalone pages are grouped by role. Sign-in and every admin, inspector and technician screen use the .NET API. Only the public damage report form and the old `scan-result` screen still use browser-local data.
 
 ## Prerequisites
 - Node.js and npm, Angular CLI (or `npx ng`)

@@ -1,13 +1,27 @@
-<form class="toolbar" [formGroup]="filters" (ngSubmit)="load(1)">
-    <label>Search<input formControlName="search" placeholder="Title or asset code"></label>
-    <label>Status<select formControlName="status"><option value="">All</option><option *ngFor="let s of statuses" [value]="s">{{s}}</option></select></label>
-    <label>Priority<select formControlName="priority"><option value="">All</option><option *ngFor="let p of priorities" [value]="p">{{p}}</option></select></label>
-    <label>Due date<select formControlName="overdue"><option value="">All</option><option value="true">Overdue</option><option value="false">Not overdue</option></select></label>
-    <label>Asset ID<input type="number" min="1" formControlName="assetId"></label><button class="primary" [disabled]="loading">Filter</button>
-    <button type="button" (click)="reset()" [disabled]="loading">Reset</button></form>
-  <p *ngIf="loading" aria-live="polite">Loading work orders…</p><p class="error" role="alert" *ngIf="error">{{error}}</p>
-  <ng-container *ngIf="page as p"><p class="subtle">{{p.totalCount}} result(s)</p><p *ngIf="!p.items.length" class="notice">No work orders match the filters.</p>
-    <div class="table-wrap" *ngIf="p.items.length"><table><thead><tr><th>Order</th><th>Asset / district</th><th>Priority</th><th>Status</th><th>Assigned technician</th><th>Due date</th></tr></thead>
-      <tbody><tr *ngFor="let w of p.items"><td><a [routerLink]="['/work-orders',w.id]">#{{w.id}} · {{w.title}}</a></td><td>{{w.assetCode}}<br>{{w.district}}</td><td><span class="priority">{{w.priority}}</span></td><td><span class="status">{{w.status}}</span> <span class="status overdue" *ngIf="w.isOverdue">Overdue</span></td><td>{{w.technicianName || 'Unassigned'}}</td><td>{{w.dueDate | date:'mediumDate'}}</td></tr></tbody></table></div>
-    <div class="actions"><button (click)="load(p.page-1)" [disabled]="loading || p.page <= 1">Previous</button><span>Page {{p.page}} / {{p.totalPages || 1}}</span><button (click)="load(p.page+1)" [disabled]="loading || p.page >= p.totalPages">Next</button></div>
-  </ng-container>
+<form class="filters" [formGroup]="filters" (ngSubmit)="apply()">
+  <label>Search<input type="search" formControlName="search" maxlength="100" placeholder="Title or asset code"></label>
+  <label>Status<select formControlName="status"><option value="">All statuses</option><option value="AllOpen">All open</option>@for (s of statuses; track s) { <option [value]="s">{{ s | label }}</option> }</select></label>
+  <label>Priority<select formControlName="priority"><option value="">All priorities</option>@for (p of priorities; track p) { <option [value]="p">{{ p }}</option> }</select></label>
+  <label>District<select formControlName="districtId"><option value="">All districts</option>@for (d of districts.data(); track d.id) { <option [value]="d.id">{{ d.name }}</option> }</select></label>
+  <label>Due date<select formControlName="overdue"><option value="">Any due date</option><option value="true">Overdue</option><option value="false">Not overdue</option></select></label>
+  <span class="actions"><button>Filter</button><button type="button" class="quiet" (click)="reset()">Clear</button></span>
+</form>
+<app-load-state [loader]="list" />
+@if (list.data(); as p) {
+  @if (p.items.length) {
+    <div class="table-wrap" [attr.aria-busy]="list.loading()"><table>
+      <thead><tr><th>Work order</th><th>Asset</th><th>Priority</th><th>Status</th><th>Technician</th><th>Due</th></tr></thead>
+      <tbody>
+        @for (w of p.items; track w.id) {
+          <tr>
+            <td><a [routerLink]="['/work-orders', w.id]">{{ w.title }}</a><small>Order {{ w.id }}</small></td><td style="white-space: nowrap">{{ w.assetCode }}<small>{{ w.district }}</small></td>
+            <td><span class="priority" [attr.data-priority]="w.priority">{{ w.priority }}</span></td>
+            <td><span class="status" [attr.data-status]="w.status">{{ w.status | label }}</span>@if (w.isOverdue) { <span class="status overdue">Overdue</span> }</td>
+            <td>{{ w.technicianName || 'Not assigned' }}</td><td style="white-space: nowrap">{{ w.dueDate | date: 'd MMM y' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table></div>
+    <app-pager [page]="p" (go)="go($event)" />
+  } @else { <div class="panel empty"><h2>No work orders found</h2><p>Change or clear the filters to see more.</p><button type="button" (click)="reset()">Clear filters</button></div> }
+}

@@ -3,7 +3,7 @@ export type Priority = 'Low' | 'Medium' | 'High' | 'Urgent';
 export type OrderStatus = 'Open' | 'Assigned' | 'InProgress' | 'Completed' | 'Verified' | 'Cancelled';
 export const PRIORITIES: Priority[] = ['Low', 'Medium', 'High', 'Urgent'];
 export const STATUSES: OrderStatus[] = ['Open', 'Assigned', 'InProgress', 'Completed', 'Verified', 'Cancelled'];
-export interface CurrentUser { id: number; fullName: string; email: string; role: Role; districtId: number | null; districtName: string | null; }
+export interface CurrentUser { id: number; fullName: string; email: string; phoneNumber: string; role: Role; districtId: number | null; districtName: string | null; }
 export interface LoginResponse { token: string; expiresAt: string; user: CurrentUser; }
 export interface InspectionAsset {
   id: number; code: string; assetTypeId: number; assetType: string; district: string; street: string;

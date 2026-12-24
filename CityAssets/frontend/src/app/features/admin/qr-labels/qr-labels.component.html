@@ -1,18 +1,30 @@
 <header class="page-header">
-  <div><h1>{{ page.title }}</h1><p>{{ page.description }}</p></div>
-  @if (page.create) { <a class="button" [routerLink]="['/', page.create]">＋ {{ pagesTitle(page.create) }}</a> }
-  @if (page.back) { <a class="button secondary" [routerLink]="['/', page.back]">Back</a> }
+  <div><h1>QR labels</h1><p>Choose assets and download a PDF, 12 labels on each A4 page.</p></div>
+  <div class="actions">
+    @if (chosen.size) { <button type="button" class="quiet" (click)="chosen.clear()">Clear selection</button> }
+    <button type="button" class="primary" [disabled]="!chosen.size || chosen.size > max || busy" [attr.aria-busy]="busy" (click)="print()">{{ busy ? 'Preparing…' : chosen.size ? 'Download ' + chosen.size + (chosen.size === 1 ? ' label' : ' labels') : 'Download labels' }}</button>
+  </div>
 </header>
+@if (chosen.size > max) { <p class="notice warning" role="alert">One file holds at most {{ max }} labels. Remove {{ chosen.size - max }} from the selection.</p> }
 @if (error) { <p class="notice error" role="alert">{{ error }}</p> }
-@if (message) { <p class="notice" role="status">{{ message }}</p> }
-
-<section class="panel form">
-  <label>Asset<select [ngModel]="labelId" (ngModelChange)="generateLabel($event)">
-    <option value="">Choose asset</option>
-    @for (row of assets; track row.id) { <option [value]="row.id">{{ row.id }} · {{ row['name'] }}</option> }
-  </select></label>
-  @if (qr) {
-    <div class="print-label"><img [src]="qr" alt="QR code for {{ labelId }}" width="240" height="240"><strong>{{ labelId }}</strong></div>
-    <div class="actions"><button (click)="print()">Print label</button><a [href]="qr" [download]="labelId + '.png'">Download PNG</a></div>
-  }
-</section>
+<form class="filters" [formGroup]="filters" (ngSubmit)="apply()">
+  <label>Search<input type="search" formControlName="search" maxlength="100" placeholder="Code or street"></label>
+  <label>Type<select formControlName="assetTypeId"><option value="">All types</option>@for (type of options.data()?.types; track type.id) { <option [value]="type.id">{{ type.name }}</option> }</select></label>
+  <label>District<select formControlName="districtId"><option value="">All districts</option>@for (d of options.data()?.districts; track d.id) { <option [value]="d.id">{{ d.name }}</option> }</select></label>
+  <span class="actions"><button>Filter</button><button type="button" class="quiet" (click)="reset()">Clear</button></span>
+</form>
+<app-load-state [loader]="list" />
+@if (list.data(); as p) {
+  @if (p.items.length) {
+    <div class="table-wrap" [attr.aria-busy]="list.loading()"><table>
+      <thead><tr><th><input type="checkbox" aria-label="Choose every asset on this page" [checked]="allChosen(p.items)" (change)="toggleAll(p.items, $any($event.target).checked)"></th><th>Asset</th><th>Type</th><th>Location</th></tr></thead>
+      <tbody>
+        @for (asset of p.items; track asset.id) {
+          <tr [attr.aria-selected]="chosen.has(asset.id)"><td><input type="checkbox" [id]="'asset-' + asset.id" [checked]="chosen.has(asset.id)" (change)="toggle(asset, $any($event.target).checked)"></td>
+            <td><label [for]="'asset-' + asset.id">{{ asset.code }}</label></td><td>{{ asset.assetTypeName }}</td><td>{{ asset.street }}<small>{{ asset.districtName }}</small></td></tr>
+        }
+      </tbody>
+    </table></div>
+    <app-pager [page]="p" (go)="go($event)" />
+  } @else { <div class="panel empty"><h2>No assets found</h2><p>Retired assets have no labels. Change or clear the filters to see others.</p><button type="button" (click)="reset()">Clear filters</button></div> }
+}

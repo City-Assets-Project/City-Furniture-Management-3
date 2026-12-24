@@ -52,6 +52,7 @@ public sealed class WorkOrdersController(IWorkOrderService service) : ApiControl
 
     /// <summary>FR-17: create a work order from a damaged inspection. Duplicate open orders return 409.</summary>
     [HttpPost]
+    [Audit("WorkOrderCreated", "WorkOrder")]
     [Authorize(Roles = RoleNames.Admin + "," + RoleNames.Inspector)]
     public async Task<ActionResult<WorkOrderDto>> Create(CreateWorkOrderRequest request, CancellationToken ct)
     {
@@ -61,31 +62,37 @@ public sealed class WorkOrdersController(IWorkOrderService service) : ApiControl
     }
 
     [HttpPatch("{id:int}/assign")]
+    [Audit("WorkOrderAssigned", "WorkOrder")]
     [Authorize(Roles = RoleNames.Admin)]
     public async Task<ActionResult<WorkOrderDto>> Assign(int id, AssignWorkOrderRequest request, CancellationToken ct) =>
         Respond(await service.AssignAsync(id, request.TechnicianId, ct));
 
     [HttpPatch("{id:int}/start")]
+    [Audit("WorkOrderStarted", "WorkOrder")]
     [Authorize(Roles = RoleNames.Technician)]
     public async Task<ActionResult<WorkOrderDto>> Start(int id, CancellationToken ct) =>
         Respond(await service.StartAsync(id, User.GetUserId(), ct));
 
     [HttpPatch("{id:int}/complete")]
+    [Audit("WorkOrderCompleted", "WorkOrder")]
     [Authorize(Roles = RoleNames.Technician)]
     public async Task<ActionResult<WorkOrderDto>> Complete(int id, CompleteWorkOrderRequest request, CancellationToken ct) =>
         Respond(await service.CompleteAsync(id, User.GetUserId(), request, ct));
 
     [HttpPatch("{id:int}/verify")]
+    [Audit("WorkOrderVerified", "WorkOrder")]
     [Authorize(Roles = RoleNames.Admin + "," + RoleNames.Inspector)]
     public async Task<ActionResult<WorkOrderDto>> Verify(int id, CancellationToken ct) =>
         Respond(await service.VerifyAsync(id, ct));
 
     [HttpPatch("{id:int}/reopen")]
+    [Audit("WorkOrderReopened", "WorkOrder")]
     [Authorize(Roles = RoleNames.Admin + "," + RoleNames.Inspector)]
     public async Task<ActionResult<WorkOrderDto>> Reopen(int id, ReopenWorkOrderRequest request, CancellationToken ct) =>
         Respond(await service.ReopenAsync(id, request, ct));
 
     [HttpPatch("{id:int}/cancel")]
+    [Audit("WorkOrderCancelled", "WorkOrder")]
     [Authorize(Roles = RoleNames.Admin)]
     public async Task<ActionResult<WorkOrderDto>> Cancel(int id, CancellationToken ct) =>
         Respond(await service.CancelAsync(id, ct));
