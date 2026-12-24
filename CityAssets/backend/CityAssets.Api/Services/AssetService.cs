@@ -13,9 +13,11 @@ public interface IAssetService
     Task<ServiceResult<List<AssetMarkerDto>>> GetMapAsync(AssetMapQuery query, CancellationToken ct = default);
     Task<AssetDto?> GetByIdAsync(int id, CancellationToken ct = default);
     Task<ServiceResult<AssetDto>> CreateAsync(AssetRequest request, CancellationToken ct = default);
+    Task<ServiceResult<AssetDto>> UpdateAsync(int id, AssetRequest request, CancellationToken ct = default);
+    Task<ServiceResult<AssetDto>> RetireAsync(int id, CancellationToken ct = default);
 }
 
-/// <summary>FR-10, FR-11 and FR-12: create, list and map assets. The code (for example BEN-000123) is built from the asset type prefix.</summary>
+/// <summary>FR-10, FR-11, FR-12 and FR-14: create, list, map, edit and retire assets. The code (for example BEN-000123) is built from the asset type prefix.</summary>
 public class AssetService : IAssetService
 {
     private const int MaxMarkers = 2000;
@@ -213,6 +215,81 @@ public class AssetService : IAssetService
         return ServiceResult<AssetDto>.Success(ToDto(asset));
     }
 
+    // ---------- FR-14: edit ----------
+
+    public async Task<ServiceResult<AssetDto>> UpdateAsync(int id, AssetRequest request, CancellationToken ct = default)
+    {
+        var asset = await _db.Assets
+            .Include(a => a.AssetType)
+            .Include(a => a.District)
+            .FirstOrDefaultAsync(a => a.Id == id, ct);
+        if (asset is null)
+        {
+            return NotFound(id);
+        }
+
+        // Removed is final (brief 5.2): the history stays, the asset does not change any more.
+        if (asset.Status == AssetStatus.Removed)
+        {
+            return ServiceResult<AssetDto>.Fail(ServiceError.Validation, "A removed asset cannot be edited.");
+        }
+
+        // The code (for example BEN-000123) is built from the type prefix, so the type is fixed.
+        if (request.AssetTypeId != asset.AssetTypeId)
+        {
+            return ServiceResult<AssetDto>.Fail(ServiceError.Validation,
+                "The asset type cannot change, because the asset code is built from its prefix.");
+        }
+
+        var district = asset.DistrictId == request.DistrictId
+            ? asset.District
+            : await _db.Districts.FirstOrDefaultAsync(d => d.Id == request.DistrictId, ct);
+        if (district is null)
+        {
+            return ServiceResult<AssetDto>.Fail(ServiceError.Validation, $"District {request.DistrictId} does not exist.");
+        }
+
+        asset.District = district;
+        asset.Street = request.Street.Trim();
+        asset.Latitude = request.Latitude;
+        asset.Longitude = request.Longitude;
+        asset.InstallDate = ToUtc(request.InstallDate);
+        asset.PhotoUrl = request.PhotoUrl;
+
+        await _db.SaveChangesAsync(ct);
+        return ServiceResult<AssetDto>.Success(ToDto(asset));
+    }
+
+    // ---------- FR-14: retire ----------
+
+    public async Task<ServiceResult<AssetDto>> RetireAsync(int id, CancellationToken ct = default)
+    {
+        var asset = await _db.Assets
+            .Include(a => a.AssetType)
+            .Include(a => a.District)
+            .FirstOrDefaultAsync(a => a.Id == id, ct);
+        if (asset is null)
+        {
+            return NotFound(id);
+        }
+
+        if (asset.Status == AssetStatus.Removed)
+        {
+            return ServiceResult<AssetDto>.Fail(ServiceError.Validation, "This asset is already removed.");
+        }
+
+        // Brief 5.2: an asset that is UnderMaintenance cannot be retired until its work order is closed.
+        if (asset.Status == AssetStatus.UnderMaintenance)
+        {
+            return ServiceResult<AssetDto>.Fail(ServiceError.Validation,
+                "This asset is under maintenance. Close its work order before retiring it.");
+        }
+
+        asset.Status = AssetStatus.Removed;
+        await _db.SaveChangesAsync(ct);
+        return ServiceResult<AssetDto>.Success(ToDto(asset));
+    }
+
     // ---------- helpers ----------
 
     /// <summary>Next free code for this prefix: BEN-000001, BEN-000002, ...</summary>
@@ -232,6 +309,9 @@ public class AssetService : IAssetService
 
         return $"{prefix}-{next:D6}";
     }
+
+    private static ServiceResult<AssetDto> NotFound(int id) =>
+        ServiceResult<AssetDto>.Fail(ServiceError.NotFound, $"Asset {id} does not exist.");
 
     // Same colour groups as the brief: green 4-5, orange 3, red 1-2, grey never inspected.
     private static string ConditionGroup(int? rating) => rating switch
