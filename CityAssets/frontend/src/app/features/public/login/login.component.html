@@ -1,3 +1,4 @@
+
 <header class="page-header">
   <div><h1>{{ page.title }}</h1><p>{{ page.description }}</p></div>
   @if (page.create) { <a class="button" [routerLink]="['/', page.create]">＋ {{ pagesTitle(page.create) }}</a> }
@@ -15,4 +16,20 @@
   </select></label>
   <button [disabled]="!selected">Open workspace</button>
   <a routerLink="/maintenance-access">Sign in to maintenance</a>
+</form>
+
+<form class="panel form" (ngSubmit)="loginWithApi()">
+  <h2>Sign in with the API</h2>
+  @if (apiError) { <p class="notice error" role="alert">{{ apiError }}</p> }
+  <label>Email<input name="email" type="email" [(ngModel)]="email" required autocomplete="username"></label>
+  <label>Password<input name="password" type="password" [(ngModel)]="password" required autocomplete="current-password"></label>
+  <button type="submit" [disabled]="submitting">{{ submitting ? 'Signing in...' : 'Sign in' }}</button>
+</form>
+
+<form class="panel form" (ngSubmit)="loginWithApi()">
+  <h2>Sign in with the API</h2>
+  @if (apiError) { <p class="notice error" role="alert">{{ apiError }}</p> }
+  <label>Email<input name="email" type="email" [(ngModel)]="email" required autocomplete="username"></label>
+  <label>Password<input name="password" type="password" [(ngModel)]="password" required autocomplete="current-password"></label>
+  <button type="submit" [disabled]="submitting">{{ submitting ? 'Signing in...' : 'Sign in' }}</button>
 </form>

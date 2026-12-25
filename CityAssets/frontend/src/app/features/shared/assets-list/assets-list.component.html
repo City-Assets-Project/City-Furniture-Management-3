@@ -5,29 +5,41 @@
 </header>
 @if (error) { <p class="notice error" role="alert">{{ error }}</p> }
 @if (message) { <p class="notice" role="status">{{ message }}</p> }
+@if (apiError) { <p class="notice error" role="alert">{{ apiError }}</p> }
 
 <section class="panel">
-  <label class="search">Search <input type="search" [(ngModel)]="filter" placeholder="Filter records"></label>
+  <label class="search">Search
+    <input type="search" [(ngModel)]="filter" (ngModelChange)="apiPage = 1; loadApiAssets()" placeholder="Search by code or street">
+  </label>
+  @if (apiLoading) { <p role="status">Loading assets...</p> }
   <div class="table-wrap"><table>
     <thead><tr>
-      @for (key of page.columns; track key) { <th scope="col">{{ label(key) }}</th> }
-      @if (page.detail || page.collection === 'notifications' || page.collection === 'reports') { <th scope="col">Action</th> }
+      <th scope="col">Code</th>
+      <th scope="col">Type</th>
+      <th scope="col">District</th>
+      <th scope="col">Street</th>
+      <th scope="col">Condition</th>
+      <th scope="col">Status</th>
+      <th scope="col">Action</th>
     </tr></thead>
     <tbody>
-    @for (row of rows; track row.id) {
+    @for (asset of apiAssets; track asset.id) {
       <tr>
-        @for (key of page.columns; track key) {
-          <td>@if (key === 'status') { <span class="status" [attr.data-status]="row[key]">{{ display(row, key) }}</span> } @else { {{ display(row, key) }} }</td>
-        }
-        @if (page.detail) { <td><a [routerLink]="['/', page.detail]" [queryParams]="{ id: row.id }">{{ page.detail === 'edit-user' ? 'Edit' : 'Open' }}</a></td> }
-        @if (page.collection === 'notifications') { <td>@if (row['status'] === 'Unread') { <button class="secondary" type="button" (click)="updateStatus(row, 'Read')">Mark read</button> }</td> }
-        @if (page.collection === 'reports') { <td>
-          @if (row['status'] === 'New') { <button class="secondary" type="button" (click)="updateStatus(row, 'In review')">Review</button> }
-          @if (row['status'] === 'In review') { <button class="secondary" type="button" (click)="updateStatus(row, 'Resolved')">Resolve</button> }
-        </td> }
+        <td>{{ asset.code }}</td>
+        <td>{{ asset.assetTypeName }}</td>
+        <td>{{ asset.districtName }}</td>
+        <td>{{ asset.street }}</td>
+        <td>{{ asset.conditionRating ?? '—' }}</td>
+        <td><span class="status" [attr.data-status]="asset.status">{{ asset.status === 'UnderMaintenance' ? 'Under maintenance' : asset.status }}</span></td>
+        <td><a [routerLink]="['/asset-details']" [queryParams]="{ id: asset.id }">Open</a></td>
       </tr>
     }
     </tbody>
   </table></div>
-  @if (!rows.length) { <p class="empty">No matching records.</p> }
+  @if (!apiLoading && !apiAssets.length) { <p class="empty">No matching assets.</p> }
+  <p class="pager">
+    <button type="button" class="secondary" [disabled]="apiPage <= 1" (click)="apiPage = apiPage - 1; loadApiAssets()">Previous</button>
+    Page {{ apiPage }} of {{ apiTotalPages }} ({{ apiTotalCount }} assets)
+    <button type="button" class="secondary" [disabled]="apiPage >= apiTotalPages" (click)="apiPage = apiPage + 1; loadApiAssets()">Next</button>
+  </p>
 </section>
