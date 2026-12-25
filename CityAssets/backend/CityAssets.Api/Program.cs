@@ -1,9 +1,12 @@
+
 using System.Reflection;
+using QuestPDF.Infrastructure;
 using System.Text;
 using CityAssets.Api.Security;
 using CityAssets.Api.Services;
 using CityAssets.Core.Interfaces;
 using CityAssets.Infrastructure.Data;
+using CityAssets.Api.Options;
 using CityAssets.Infrastructure.Data.Seed;
 using CityAssets.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -14,32 +17,34 @@ using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
+QuestPDF.Settings.License = LicenseType.Community;
+
 // ---------- Database ----------
-// The connection string is a secret: set it with "dotnet user-secrets" (see README), never in Git.
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException(
-        "Connection string 'DefaultConnection' is missing. Set it with: " +
-        "dotnet user-secrets set \"ConnectionStrings:DefaultConnection\" \"Host=localhost;Port=5432;Database=cityassets;Username=postgres;Password=...\"");
+        "Connection string 'DefaultConnection' is missing. Set it using User Secrets.");
 
-builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
+builder.Services.AddDbContext<AppDbContext>(
+    options => options.UseNpgsql(connectionString));
 
-// ---------- JWT authentication (FR-02) ----------
+// ---------- JWT authentication ----------
 var jwtSection = builder.Configuration.GetSection(JwtOptions.SectionName);
 var jwt = jwtSection.Get<JwtOptions>() ?? new JwtOptions();
+
 if (jwt.Key.Length < 32)
 {
     throw new InvalidOperationException(
-        "Jwt:Key is missing or shorter than 32 characters. Set it with: " +
-        "dotnet user-secrets set \"Jwt:Key\" \"<a random string of at least 32 characters>\"");
+        "Jwt:Key is missing or shorter than 32 characters.");
 }
+
 builder.Services.Configure<JwtOptions>(jwtSection);
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
-        // Keep claim names exactly as written in the token ("sub", "role"...).
         options.MapInboundClaims = false;
+
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
@@ -47,21 +52,26 @@ builder.Services
             ValidateAudience = true,
             ValidAudience = jwt.Audience,
             ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key)),
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(jwt.Key)),
             ValidateLifetime = true,
             ClockSkew = TimeSpan.FromMinutes(1),
             NameClaimType = AppClaims.Name,
-            RoleClaimType = AppClaims.Role, // makes [Authorize(Roles = RoleNames.Admin)] work
+            RoleClaimType = AppClaims.Role
         };
+
         options.Events = new JwtBearerEvents
         {
-            // A token stays valid until it expires. This check makes deactivation and role
-            // changes (FR-06) take effect on the very next request, not hours later.
             OnTokenValidated = async context =>
             {
-                var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                var db = context.HttpContext.RequestServices
+                    .GetRequiredService<AppDbContext>();
+
                 var principal = context.Principal!;
-                if (!int.TryParse(principal.FindFirst(AppClaims.UserId)?.Value, out var userId))
+
+                if (!int.TryParse(
+                    principal.FindFirst(AppClaims.UserId)?.Value,
+                    out var userId))
                 {
                     context.Fail("The token has no user id.");
                     return;
@@ -69,35 +79,62 @@ builder.Services
 
                 var current = await db.Users
                     .Where(u => u.Id == userId)
-                    .Select(u => new { u.IsActive, Role = u.Role.Name })
-                    .FirstOrDefaultAsync(context.HttpContext.RequestAborted);
+                    .Select(u => new
+                    {
+                        u.IsActive,
+                        Role = u.Role.Name
+                    })
+                    .FirstOrDefaultAsync(
+                        context.HttpContext.RequestAborted);
 
-                if (current is null || !current.IsActive || current.Role != principal.FindFirst(AppClaims.Role)?.Value)
+                if (current is null ||
+                    !current.IsActive ||
+                    current.Role != principal.FindFirst(AppClaims.Role)?.Value)
                 {
-                    context.Fail("The account was deactivated or its role changed. Log in again.");
+                    context.Fail(
+                        "The account was deactivated or its role changed. Log in again.");
                 }
-            },
+            }
         };
     });
 
 builder.Services.AddAuthorization(options =>
 {
-    // Secure by default: every endpoint needs a valid token unless it says [AllowAnonymous].
-    options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+    options.FallbackPolicy =
+        new AuthorizationPolicyBuilder()
+            .RequireAuthenticatedUser()
+            .Build();
 });
 
 // ---------- Application services ----------
+
+// Email settings
+builder.Services.Configure<SmtpSettings>(
+    builder.Configuration.GetSection("Smtp"));
+
+builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
+
+builder.Services.AddScoped<
+    IMaintenanceNotificationObserver,
+    EmailNotificationObserver>();
+
+// Existing services
 builder.Services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
 builder.Services.AddScoped<ITokenService, JwtTokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
+
+builder.Services.AddScoped<MaintenanceReportService>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
+
 builder.Services.AddScoped<IAssetTypeService, AssetTypeService>();
 builder.Services.AddScoped<IAssetService, AssetService>();
 builder.Services.AddScoped<IDistrictService, DistrictService>();
 builder.Services.AddScoped<ISpecialtyService, SpecialtyService>();
 
-// Person 3: inspection and work-order workflow (FR-15 to FR-21).
+// Person 3: inspection and work-order workflow
 builder.Services.AddScoped<MaintenancePhotoStore>();
 builder.Services.AddScoped<MaintenanceNotificationEvents>();
 builder.Services.AddScoped<IInspectionService, InspectionService>();
@@ -106,11 +143,16 @@ builder.Services.AddScoped<IWorkOrderService, WorkOrderService>();
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
 
-// ---------- Swagger with the JWT "Authorize" button ----------
+// ---------- Swagger ----------
 builder.Services.AddEndpointsApiExplorer();
+
 builder.Services.AddSwaggerGen(options =>
 {
-    options.SwaggerDoc("v1", new OpenApiInfo { Title = "CityAssets API", Version = "v1" });
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "CityAssets API",
+        Version = "v1"
+    });
 
     var bearer = new OpenApiSecurityScheme
     {
@@ -120,41 +162,57 @@ builder.Services.AddSwaggerGen(options =>
         Type = SecuritySchemeType.Http,
         Scheme = "bearer",
         BearerFormat = "JWT",
-        Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" },
+        Reference = new OpenApiReference
+        {
+            Type = ReferenceType.SecurityScheme,
+            Id = "Bearer"
+        }
     };
-    options.AddSecurityDefinition("Bearer", bearer);
-    options.AddSecurityRequirement(new OpenApiSecurityRequirement { [bearer] = Array.Empty<string>() });
 
-    // Shows the /// summary comments of the controllers in Swagger.
-    var xmlFile = Path.Combine(AppContext.BaseDirectory, $"{Assembly.GetExecutingAssembly().GetName().Name}.xml");
+    options.AddSecurityDefinition("Bearer", bearer);
+
+    options.AddSecurityRequirement(
+        new OpenApiSecurityRequirement
+        {
+            [bearer] = Array.Empty<string>()
+        });
+
+    var xmlFile = Path.Combine(
+        AppContext.BaseDirectory,
+        $"{Assembly.GetExecutingAssembly().GetName().Name}.xml");
+
     if (File.Exists(xmlFile))
     {
         options.IncludeXmlComments(xmlFile);
     }
 });
 
+// ---------- Build application ----------
 var app = builder.Build();
 
-// Apply migrations and seed demo data on startup, so a fresh clone works with one "dotnet run".
+// ---------- Database migration and seeding ----------
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+
     await db.Database.MigrateAsync();
     await DbSeeder.SeedAsync(db, logger);
 }
 
+// ---------- Swagger UI ----------
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
-    app.UseSwaggerUI(options => options.EnablePersistAuthorization());
+    app.UseSwaggerUI(options =>
+        options.EnablePersistAuthorization());
 }
 
-// Serves wwwroot/uploads (seed photos now, uploaded photos later). Public, before authentication.
+// ---------- Middleware ----------
 app.UseStaticFiles();
 
 app.UseAuthentication();
 app.UseAuthorization();
-
 app.MapControllers();
+
 app.Run();
