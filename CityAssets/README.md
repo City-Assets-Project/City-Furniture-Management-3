@@ -95,3 +95,37 @@ EF Core Code First with PostgreSQL (Npgsql).
   - Money is `numeric(18,2)`; all dates are `timestamp with time zone` (UTC).
   - History is never cascade-deleted (inspections and work orders use `Restrict`).
 - **Seed data** (`backend/CityAssets.Infrastructure/Data/Seed`): 3 roles, the 6 demo users above, 6 asset types, 4 districts of Amman, 64 assets, 80 inspections, 25 work orders in every status (some overdue, one reopened, one urgent), matching notifications and 3 citizen reports. The data is generated with a fixed random seed, so it is identical on every computer.
+ 
+
+## Assets and QR tags (Person 2)
+
+Backend and frontend for assets, the map and QR tags: FR-10, FR-11, FR-12, FR-14 and the QR tags of section 6.2 of the brief.
+
+### Endpoints
+| Method | Route | Who | What it does |
+| --- | --- | --- | --- |
+| GET | `/api/assets` | Everyone | One page of assets with search by code or street, filters (type, district, status, condition), sorting and paging (FR-11) |
+| GET | `/api/assets/map` | Everyone | Markers for the visible area only, with the same filters. Each marker has a condition group for its colour (FR-12) |
+| GET | `/api/assets/{id}` | Everyone | One asset with its type and district |
+| POST | `/api/assets` | Admin | Creates an asset. The code (for example `BEN-000123`) is built from the asset type prefix (FR-10) |
+| PUT | `/api/assets/{id}` | Admin | Edits an asset. The code and the asset type do not change (FR-14) |
+| POST | `/api/assets/{id}/retire` | Admin | Sets the status to Removed, which is final (FR-14) |
+| GET | `/api/assets/{id}/qr` | Everyone | The QR code of an asset as a PNG image |
+| GET | `/api/assets/scan/{code}` | Everyone | Finds an asset from the code inside a scanned link |
+| GET | `/api/assets/labels?ids=1&ids=2` | Admin | A PDF sheet of QR labels, 12 per page |
+
+### Rules in the service layer
+- A new asset starts as Active. Removed is final.
+- An asset under maintenance cannot be retired until its work order is closed.
+- A removed asset cannot be edited and does not appear in the list or on the map, but keeps its history.
+- A scanned code that does not exist, or belongs to a removed asset, returns 404 with a clear message.
+
+### QR link
+The QR code holds a link like `http://localhost:4200/assets/scan/BEN-000123`. The address comes from the setting `App:FrontendUrl` (default `http://localhost:4200`).
+
+### Screenshots
+![Asset inventory](docs/screenshots/assets-list.png)
+![Assets map](docs/screenshots/assets-map.png)
+![Asset details](docs/screenshots/asset-details.png)
+![Register an asset](docs/screenshots/create-asset.png)
+![QR labels](docs/screenshots/qr-labels.png)
