@@ -95,3 +95,57 @@ EF Core Code First with PostgreSQL (Npgsql).
   - Money is `numeric(18,2)`; all dates are `timestamp with time zone` (UTC).
   - History is never cascade-deleted (inspections and work orders use `Restrict`).
 - **Seed data** (`backend/CityAssets.Infrastructure/Data/Seed`): 3 roles, the 6 demo users above, 6 asset types, 4 districts of Amman, 64 assets, 80 inspections, 25 work orders in every status (some overdue, one reopened, one urgent), matching notifications and 3 citizen reports. The data is generated with a fixed random seed, so it is identical on every computer.
+
+## Inspections and work orders (Person 3)
+
+The Angular screens and .NET API cover field inspections, QR scanning and the work order lifecycle (FR-15 to FR-21).
+
+### Endpoints
+
+Staff includes Admin, Inspector and Technician. Technicians can only see work orders assigned to them.
+
+| Method | Route | Who | What it does |
+| --- | --- | --- | --- |
+| GET | `/api/inspections/scan/{code}` | Staff | Finds an asset by its scanned or typed code |
+| GET | `/api/inspections/assets/{id}` | Staff | Loads an asset by numeric ID |
+| POST | `/api/inspections/photos` | Staff | Uploads an inspection or repair photo |
+| POST | `/api/inspections` | Admin, Inspector | Records the asset condition, notes and photo |
+| GET | `/api/inspections/{id}` | Staff | Gets one inspection |
+| GET | `/api/inspections/asset/{assetId}` | Staff | Lists inspections for an asset |
+| GET | `/api/inspections/eligible` | Admin, Inspector | Lists inspections that can become work orders |
+| GET | `/api/work-orders` | Staff | Searches, filters and pages through work orders |
+| GET | `/api/work-orders/{id}` | Staff | Shows order details, timeline, photos and cost |
+| POST | `/api/work-orders` | Admin, Inspector | Creates an Open order from an eligible inspection |
+| GET | `/api/work-orders/{id}/eligible-technicians` | Admin | Lists active technicians with the required specialty |
+| PATCH | `/api/work-orders/{id}/assign` | Admin | Assigns an Open order to a technician |
+| GET | `/api/work-orders/my` | Technician | Lists the signed-in technician’s orders |
+| GET | `/api/work-orders/my/map` | Technician | Maps the technician’s orders except Verified and Cancelled |
+| PATCH | `/api/work-orders/{id}/start` | Assigned technician | Changes Assigned to InProgress |
+| PATCH | `/api/work-orders/{id}/complete` | Assigned technician | Records the repair photo and cost and marks the order Completed |
+| PATCH | `/api/work-orders/{id}/verify` | Admin, Inspector | Approves a Completed repair |
+| PATCH | `/api/work-orders/{id}/reopen` | Admin, Inspector | Returns a Completed order to the same eligible technician |
+| PATCH | `/api/work-orders/{id}/cancel` | Admin | Cancels an Open or Assigned order |
+
+### Rules in the service layer
+
+- Ratings of 1 or 2 require a photo. Only these ratings qualify for a work order. Inspectors can create orders only from their own inspections.
+- The asset must be Active. Each inspection can have only one order, and each asset can have only one non-final order at a time.
+- A new order needs a title, description, future due date and priority (Low, Medium, High or Urgent). Creating it changes the asset to UnderMaintenance.
+- Completion requires an after-repair photo and a nonnegative cost with up to two decimal places. The asset stays UnderMaintenance until verification.
+- Verification returns the asset to Active and sets its rating to 5. Cancellation returns it to Active and keeps the existing rating.
+- Reopening requires a reason. It resets the order to Assigned and clears the previous start and completion times, after-repair photo and cost.
+
+### QR scanning and technician map
+
+The scanner accepts an asset code such as `BEN-000123` or a QR link such as `http://localhost:4200/assets/scan/BEN-000123`. Inspectors can scan with a camera, upload a QR image or enter the code manually.
+
+Map pins show work order priority by colour and number (1 for Low through 4 for Urgent). Select a pin to open the order.
+
+### Screenshots
+
+![QR scanner](docs/screenshots/qr-scanner.png)
+![New inspection](docs/screenshots/new-inspection.png)
+![Work orders](docs/screenshots/work-orders-list.png)
+![Create work order](docs/screenshots/create-work-order.png)
+![Inspection saved](docs/screenshots/inspection-saved.png)
+![Technician map and orders](docs/screenshots/my-work-orders.png)
