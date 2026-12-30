@@ -84,3 +84,70 @@ meter { width: 100%; accent-color: #0b6252; }
   .print-label, .print-label * { visibility: visible !important; }
   .print-label { position: absolute; inset: 0 auto auto 0; }
 }
+
+/* =========================================
+   PERSON 3 - WORK ORDER MAP PINS
+   ========================================= */
+
+.work-order-map-marker {
+  background: transparent;
+  border: none;
+}
+
+.work-order-map-marker .pin {
+  display: inline-grid;
+  place-items: center;
+
+  width: 30px;
+  height: 30px;
+
+  box-sizing: border-box;
+
+  border: 2px solid #ffffff;
+  border-radius: 50% 50% 50% 0;
+
+  background: var(--pin-color);
+
+  transform: rotate(-45deg);
+
+  box-shadow:
+    0 0 0 1px #183234,
+    0 3px 8px rgba(0, 0, 0, 0.25);
+
+  cursor: pointer;
+}
+
+/* Priority number */
+
+.work-order-map-marker .pin > span {
+  transform: rotate(45deg);
+
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Low */
+
+.work-order-map-marker .pin[data-priority="Low"] {
+  --pin-color: var(--priority-low, #3a7496);
+}
+
+/* Medium */
+
+.work-order-map-marker .pin[data-priority="Medium"] {
+  --pin-color: var(--priority-medium, #946700);
+}
+
+/* High */
+
+.work-order-map-marker .pin[data-priority="High"] {
+  --pin-color: var(--priority-high, #b8470a);
+}
+
+/* Urgent */
+
+.work-order-map-marker .pin[data-priority="Urgent"] {
+  --pin-color: var(--priority-urgent, #9c1a12);
+}

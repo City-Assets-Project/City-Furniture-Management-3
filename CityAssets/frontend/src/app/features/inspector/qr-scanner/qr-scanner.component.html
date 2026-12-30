@@ -1,15 +1,271 @@
-<section class="card maintenance"><p class="tag">FIELD INSPECTIONS · FR-15</p><h1>Scan asset QR code</h1>
-    <p class="subtle">{{auth.user()?.fullName}} · {{auth.user()?.role}} · <a routerLink="/maintenance-access">Switch account</a></p>
-    <p>Point your camera at a CityAssets tag, or select a photo of the tag. A QR link is resolved to an asset without leaving this app.</p>
-    <div class="actions"><button class="primary" (click)="toggleCamera()" [disabled]="busy">{{camera ? 'Stop camera' : 'Start camera'}}</button>
-      <label *ngIf="devices.length">Camera<select [value]="device?.deviceId || ''" (change)="chooseCamera($event)"><option *ngFor="let item of devices" [value]="item.deviceId">{{item.label || 'Camera'}}</option></select></label></div>
-    <div class="camera" *ngIf="camera"><zxing-scanner [formats]="formats" [enable]="camera" [device]="device!"
-      (camerasFound)="found($event)" (camerasNotFound)="cameraUnavailable()" (permissionResponse)="permission($event)" (scanSuccess)="resolve($event)"></zxing-scanner></div>
-    <p class="notice" *ngIf="camera">Allow camera access. Use HTTPS or localhost. If the camera is unavailable, use the image option.</p>
-    <label>Scan from image<input type="file" accept="image/*" (change)="readImage($event)" [disabled]="busy"></label>
-    <h2>Manual fallback</h2><form [formGroup]="form" (ngSubmit)="resolve(form.controls.code.value)" class="form-grid">
-      <label>Asset code or QR link<input formControlName="code" placeholder="BEN-000001"></label><button [disabled]="form.invalid || busy">Find asset</button></form>
-    <p *ngIf="busy" aria-live="polite">Reading tag…</p><p class="error" role="alert" *ngIf="error">{{error}}</p>
-    <ng-container *ngIf="asset as a"><h2>{{a.code}} · {{a.assetType}}</h2><dl class="details"><div><dt>District</dt><dd>{{a.district}}</dd></div><div><dt>Street</dt><dd>{{a.street}}</dd></div><div><dt>Status</dt><dd>{{a.status}}</dd></div><div><dt>Condition</dt><dd>{{a.conditionRating ?? 'Not inspected'}}</dd></div></dl>
-      <img *ngIf="a.photoUrl" class="photo" [src]="a.photoUrl" alt="Asset photo"><button class="primary" (click)="openInspection()">New inspection</button></ng-container>
-  </section>
+<section class="card maintenance">
+
+  <h1>Scan asset QR code</h1>
+
+  <p class="subtle">
+
+    {{ auth.user()?.fullName }}
+
+    ·
+
+    {{ auth.user()?.role }}
+
+    ·
+
+    <a routerLink="/maintenance-access">
+      Switch account
+    </a>
+
+  </p>
+
+  <p>
+    Scan an asset tag, upload a QR image
+    or enter the asset code below.
+  </p>
+
+
+  <!-- Camera controls -->
+
+  <div class="actions">
+
+    <button
+      type="button"
+      class="large"
+      [class.primary]="!asset"
+      (click)="toggleCamera()"
+      [disabled]="busy">
+
+      {{ camera ? 'Stop camera' : 'Start camera' }}
+
+    </button>
+
+    <label *ngIf="devices.length">
+
+      Camera
+
+      <select
+        [value]="device?.deviceId || ''"
+        (change)="chooseCamera($event)">
+
+        <option
+          *ngFor="let item of devices"
+          [value]="item.deviceId">
+
+          {{ item.label || 'Camera' }}
+
+        </option>
+
+      </select>
+
+    </label>
+
+  </div>
+
+
+  <!-- Live QR scanner -->
+
+  <div class="camera" *ngIf="camera">
+
+    <zxing-scanner
+      [formats]="formats"
+      [enable]="camera"
+      [device]="device!"
+      (camerasFound)="found($event)"
+      (camerasNotFound)="cameraUnavailable()"
+      (permissionResponse)="permission($event)"
+      (scanSuccess)="resolve($event)">
+
+    </zxing-scanner>
+
+  </div>
+
+
+  <p class="notice" *ngIf="camera">
+
+    Point your camera at the asset QR code.
+    Allow camera access when prompted.
+
+  </p>
+
+
+  <!-- Upload QR image -->
+
+  <h2>Scan from image</h2>
+
+  <label>
+
+    QR image
+
+    <input
+      type="file"
+      accept="image/*"
+      (change)="readImage($event)"
+      [disabled]="busy">
+
+  </label>
+
+
+  <!-- Manual search -->
+
+  <h2>Find by asset code</h2>
+
+  <form
+    class="form-grid"
+    [formGroup]="form"
+    (ngSubmit)="resolve(form.controls.code.value)">
+
+    <label>
+
+      Asset code or QR link
+
+      <input
+        type="text"
+        formControlName="code"
+        placeholder="BEN-000001">
+
+    </label>
+
+    <button
+      type="submit"
+      [disabled]="form.invalid || busy">
+
+      {{ busy ? 'Searching…' : 'Find asset' }}
+
+    </button>
+
+  </form>
+
+
+  <!-- Loading state -->
+
+  <p
+    *ngIf="busy"
+    class="notice"
+    aria-live="polite">
+
+    Looking up the asset…
+
+  </p>
+
+
+  <!-- Error state -->
+
+  <p
+    *ngIf="error"
+    class="notice error"
+    role="alert">
+
+    {{ error }}
+
+  </p>
+
+
+  <!-- Asset information -->
+
+  <ng-container *ngIf="asset as a">
+
+    <h2>Asset information</h2>
+
+    <div class="notice success" role="status">
+
+      Asset {{ a.code }} found.
+
+    </div>
+
+    <dl class="details">
+
+      <div>
+
+        <dt>Asset code</dt>
+
+        <dd>{{ a.code }}</dd>
+
+      </div>
+
+      <div>
+
+        <dt>Asset type</dt>
+
+        <dd>{{ a.assetType }}</dd>
+
+      </div>
+
+      <div>
+
+        <dt>District</dt>
+
+        <dd>{{ a.district }}</dd>
+
+      </div>
+
+      <div>
+
+        <dt>Street</dt>
+
+        <dd>{{ a.street }}</dd>
+
+      </div>
+
+      <div>
+
+        <dt>Status</dt>
+
+        <dd>
+
+          <span
+            class="status"
+            [attr.data-status]="a.status">
+
+            {{ a.status === 'UnderMaintenance'
+              ? 'Under maintenance'
+              : a.status }}
+
+          </span>
+
+        </dd>
+
+      </div>
+
+      <div>
+
+        <dt>Condition rating</dt>
+
+        <dd>
+
+          {{ a.conditionRating ?? 'Not inspected' }}
+
+        </dd>
+
+      </div>
+
+    </dl>
+
+
+    <!-- Asset photo -->
+
+    <img
+      *ngIf="a.photoUrl"
+      class="photo"
+      [src]="a.photoUrl"
+      [alt]="'Photo of asset ' + a.code">
+
+
+    <!-- Continue to inspection -->
+
+    <div class="actions">
+
+      <button
+        type="button"
+        class="primary large"
+        (click)="openInspection()"
+        [disabled]="busy">
+
+        New inspection
+
+      </button>
+
+    </div>
+
+  </ng-container>
+
+</section>

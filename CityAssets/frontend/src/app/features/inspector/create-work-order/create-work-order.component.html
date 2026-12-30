@@ -1,14 +1,202 @@
-<section class="card maintenance"><p class="tag">MAINTENANCE · FR-17</p><h1>Create work order</h1>
-    <p class="subtle">{{auth.user()?.fullName}} · {{auth.user()?.role}} · <a routerLink="/maintenance-access">Switch account</a></p>
-    <p>Choose an eligible inspection rated 1 or 2. Only one non-final order is allowed per asset.</p>
-    <p class="error" role="alert" *ngIf="error">{{error}}</p><p *ngIf="loading">Loading inspections…</p>
-    <div *ngIf="!loading && !inspections.length" class="notice">There are no eligible inspections. <a routerLink="/new-inspection">Record an inspection first.</a></div>
-    <form *ngIf="inspections.length" class="form-grid" [formGroup]="form" (ngSubmit)="submit()">
-      <label>Damaged inspection<select formControlName="inspectionId"><option [ngValue]="0">Choose inspection</option><option *ngFor="let i of inspections" [ngValue]="i.id">#{{i.id}} — {{i.assetCode}} · {{i.conditionRating}}/5</option></select></label>
-      <ng-container *ngIf="selected as i"><div class="notice">{{i.assetCode}} · {{i.inspectorName}} · {{i.inspectedAt | date:'medium'}}<p>{{i.notes}}</p><img *ngIf="i.photoUrl" class="photo" [src]="i.photoUrl" alt="Before repair"></div></ng-container>
-      <label>Title<input formControlName="title" maxlength="200"></label><label>Description<textarea formControlName="description" maxlength="2000"></textarea></label>
-      <label>Priority<select formControlName="priority"><option *ngFor="let p of priorities" [value]="p">{{p}}</option></select></label>
-      <label>Due date and time (local)<input type="datetime-local" formControlName="dueDate"></label>
-      <button class="primary" [disabled]="busy || form.invalid">{{busy ? 'Creating…' : 'Create work order'}}</button>
-    </form><div class="actions"><a class="button" routerLink="/work-orders-list">Back to orders</a><button (click)="load()" [disabled]="busy || loading">Refresh inspections</button></div>
-  </section>
+<section class="card maintenance" id="create-order-page">
+
+  <h1>Create work order</h1>
+
+  <p class="subtle">
+    {{ auth.user()?.fullName }} · {{ auth.user()?.role }} ·
+    <a routerLink="/maintenance-access">Switch account</a>
+  </p>
+
+  <p class="subtle">
+    Create a maintenance order from an inspection rated 1 or 2.
+    Only one non-final order is allowed per asset.
+  </p>
+
+  <p *ngIf="error" class="error" role="alert">
+    {{ error }}
+  </p>
+
+  <p *ngIf="loading" role="status">
+    Loading inspections…
+  </p>
+
+  <div
+    *ngIf="!loading && !error && !inspections.length"
+    class="notice">
+
+    There are no eligible inspections.
+
+    <a routerLink="/new-inspection">
+      Record an inspection first.
+    </a>
+
+  </div>
+
+  <form
+    *ngIf="inspections.length"
+    class="create-order-form"
+    [formGroup]="form"
+    (ngSubmit)="submit()">
+
+    <!-- Inspection information -->
+
+    <div class="order-section">
+
+      <h2>Inspection information</h2>
+
+      <label>
+        Damaged inspection
+
+        <select formControlName="inspectionId">
+
+          <option [ngValue]="0">
+            Choose inspection
+          </option>
+
+          <option
+            *ngFor="let i of inspections"
+            [ngValue]="i.id">
+
+            #{{ i.id }} — {{ i.assetCode }} ·
+            {{ i.conditionRating }}/5
+
+          </option>
+
+        </select>
+
+      </label>
+
+      <div
+        *ngIf="selected as i"
+        class="inspection-preview">
+
+        <div class="inspection-information">
+
+          <h3>{{ i.assetCode }}</h3>
+
+          <p>
+            <strong>Inspector</strong>
+            {{ i.inspectorName }}
+          </p>
+
+          <p>
+            <strong>Inspection date</strong>
+            {{ i.inspectedAt | date:'medium' }}
+          </p>
+
+          <p>
+            <strong>Condition rating</strong>
+            <span class="damage-rating">
+              {{ i.conditionRating }}/5
+            </span>
+          </p>
+
+          <p>
+            <strong>Inspection notes</strong>
+            {{ i.notes || 'No notes provided.' }}
+          </p>
+
+        </div>
+
+        <img
+          *ngIf="i.photoUrl"
+          class="inspection-image"
+          [src]="i.photoUrl"
+          alt="Asset before repair">
+
+      </div>
+
+    </div>
+
+    <!-- Work order information -->
+
+    <div class="order-section">
+
+      <h2>Work order information</h2>
+
+      <label>
+        Title
+
+        <input
+          type="text"
+          formControlName="title"
+          maxlength="200"
+          placeholder="Enter work order title">
+
+      </label>
+
+      <label>
+        Description
+
+        <textarea
+          formControlName="description"
+          maxlength="2000"
+          placeholder="Describe the required maintenance">
+        </textarea>
+
+      </label>
+
+      <div class="order-fields">
+
+        <label>
+          Priority
+
+          <select formControlName="priority">
+            <option
+              *ngFor="let p of priorities"
+              [value]="p">
+              {{ p }}
+            </option>
+          </select>
+
+        </label>
+
+        <label>
+          Due date and time (local)
+
+          <input
+            type="datetime-local"
+            formControlName="dueDate">
+
+        </label>
+
+      </div>
+
+    </div>
+
+    <button
+      type="submit"
+      class="primary create-order-button"
+      [disabled]="busy || loading || form.invalid || !selected">
+
+      {{ busy ? 'Creating…' : 'Create work order' }}
+
+    </button>
+
+  </form>
+
+  <!-- Navigation -->
+
+  <div class="actions">
+
+    <a
+      class="button"
+      routerLink="/new-inspection"
+      [queryParams]="{assetId: selected?.assetId}">
+
+      Back to inspection
+
+    </a>
+
+    <button
+      type="button"
+      (click)="load()"
+      [disabled]="busy || loading">
+
+      Refresh inspections
+
+    </button>
+
+  </div>
+
+</section>
