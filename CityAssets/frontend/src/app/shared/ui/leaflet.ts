@@ -20,7 +20,8 @@ export function pinIcon(attribute: 'priority' | 'condition', value: string, text
 }
 
 /** Popup content built with textContent, so names from the database are never read as HTML. */
-export function popup(title: string, text: string, action: string, open: () => void): HTMLElement {
+export function popup(title: string, text: string, action: string, open: () => void,
+  additional?: { label: string; run: () => void }): HTMLElement {
   const root = document.createElement('div');
   root.style.display = 'grid';
   root.style.gap = '8px';
@@ -28,11 +29,18 @@ export function popup(title: string, text: string, action: string, open: () => v
   heading.textContent = title;
   const body = document.createElement('p');
   body.textContent = text;
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'small';
-  button.textContent = action;
-  button.addEventListener('click', open);
-  root.append(heading, body, button);
+  const actions = document.createElement('div');
+  actions.className = 'actions';
+  const controls = [{ label: action, run: open }];
+  if (additional) controls.push(additional);
+  for (const control of controls) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'small';
+    button.textContent = control.label;
+    button.addEventListener('click', control.run);
+    actions.append(button);
+  }
+  root.append(heading, body, actions);
   return root;
 }

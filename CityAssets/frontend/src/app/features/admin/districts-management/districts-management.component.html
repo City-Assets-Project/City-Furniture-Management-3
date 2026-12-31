@@ -1,22 +1,22 @@
 <header class="page-header">
-  <div><h1>Districts</h1><p>Areas of the city. Every asset and every inspector belongs to one.</p></div>
+  <div><h1>Districts</h1><p>Manage the city areas used to organize assets and staff.</p></div>
   <button type="button" class="primary" (click)="open(null)"><span class="icon" aria-hidden="true">add</span>Add district</button>
 </header>
 @if (error) { <p class="notice error" role="alert">{{ error }}</p> }
 <app-load-state [loader]="list" />
 @if (list.data(); as districts) {
   @if (districts.length) {
-    <div class="table-wrap"><table>
+    <div class="table-wrap record-list" role="region" aria-label="Districts" tabindex="0"><table role="table">
       <thead><tr><th>Name</th><th class="number">Assets</th><th class="number">Users</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
       <tbody>
         @for (district of districts; track district.id) {
           <tr>
             <td>{{ district.name }}</td>
-            <td class="number"><a routerLink="/assets-list" [queryParams]="{ districtId: district.id }" [attr.aria-label]="district.assetCount + ' assets in ' + district.name">{{ district.assetCount | number }}</a></td>
-            <td class="number"><a routerLink="/users-list" [queryParams]="{ districtId: district.id }" [attr.aria-label]="district.userCount + ' users in ' + district.name">{{ district.userCount | number }}</a></td>
-            <td><span class="actions" style="justify-content: flex-end">
-              @if (!district.assetCount && !district.userCount) { <button type="button" class="small danger" [attr.aria-label]="'Delete ' + district.name" (click)="remove(district)">Delete</button> }
+            <td class="number" data-label="Assets"><a routerLink="/assets-list" [queryParams]="{ districtId: district.id }" [attr.aria-label]="district.assetCount + ' assets in ' + district.name">{{ district.assetCount | number }}</a></td>
+            <td class="number" data-label="Users"><a routerLink="/users-list" [queryParams]="{ districtId: district.id }" [attr.aria-label]="district.userCount + ' users in ' + district.name">{{ district.userCount | number }}</a></td>
+            <td class="record-wide"><span class="actions table-actions">
               <button type="button" class="small" [attr.aria-label]="'Rename ' + district.name" (click)="open(district)">Rename</button>
+              @if (!district.assetCount && !district.userCount) { <button type="button" class="small danger" [attr.aria-label]="'Delete ' + district.name" (click)="remove(district)">Delete</button> }
             </span></td>
           </tr>
         }

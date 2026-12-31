@@ -1,5 +1,5 @@
 @let h = home();
-<header class="page-header">
+<header class="page-header" [class.dashboard-header]="isAdmin()">
   <div><h1>{{ h.title }}</h1><p>{{ h.intro }}</p></div>
   <a class="button primary" [routerLink]="h.action.link"><span class="icon" aria-hidden="true">{{ h.action.icon }}</span>{{ h.action.label }}</a>
 </header>
@@ -7,14 +7,99 @@
 <app-load-state [loader]="state" />
 
 @if (state.data(); as d) {
-  <div class="metrics">
-    @for (tile of tiles(); track tile.label) {
-      <a [routerLink]="tile.link" [queryParams]="tile.params" [class.alert]="tile.alert">{{ tile.label }}<strong>{{ tile.value | number }}</strong></a>
-    }
-  </div>
+  @if (d.conditions; as condition) {
+    <section class="stack dashboard-overview" aria-labelledby="overview-title">
+      <h2 id="overview-title">{{ isAdmin() ? 'City overview' : d.scope }}</h2>
+      <div class="metrics">
+        <a routerLink="/assets-list" [queryParams]="districtParams()">Total assets<strong>{{ d.totalAssets | number }}</strong></a>
+        <a routerLink="/assets-list" [queryParams]="{ districtId: districtParams().districtId, condition: 'poor' }">Damaged assets<strong>{{ condition.poor | number }}</strong></a>
+        <a [routerLink]="orders()" [queryParams]="{ districtId: districtParams().districtId, status: 'AllOpen' }">Open work orders<strong>{{ d.openOrders | number }}</strong></a>
+        <div>Average repair time<small>Last 30 days</small><strong>{{ d.averageRepairDays === null ? '—' : (d.averageRepairDays | number: '1.0-1') + ' days' }}</strong></div>
+      </div>
+    </section>
+  }
+  @if (isAdmin()) {
+    <section class="stack admin-attention" aria-labelledby="attention-title">
+      <h2 id="attention-title">Needs attention</h2>
+      <div class="attention-grid">
+        @for (tile of tiles(); track tile.label) {
+          <a class="panel attention-card" [routerLink]="tile.link" [queryParams]="tile.params" [class.alert]="tile.alert">
+            <span class="destination-icon icon" aria-hidden="true">{{ tile.icon }}</span>
+            <span class="attention-value"><strong>{{ tile.value | number }}</strong>{{ tile.label }}</span>
+            <span class="icon destination-arrow" aria-hidden="true">arrow_forward</span>
+          </a>
+        }
+      </div>
+    </section>
+    <div class="dashboard-panels">
+      <section class="panel dashboard-panel" aria-labelledby="due-title">
+        <div class="dashboard-panel-heading">
+          <h2 id="due-title">Work orders by due date</h2>
+          <a class="button small quiet" [routerLink]="orders()">All work orders<span class="icon" aria-hidden="true">arrow_forward</span></a>
+        </div>
+        <ul class="dashboard-orders">
+          @for (order of d.dueNext; track order.id) {
+            <li>
+              <a class="dashboard-order" [routerLink]="['/work-orders', order.id]">
+                <span class="dashboard-order-title">{{ order.title }}</span>
+                <span class="dashboard-due" [class.late]="order.isOverdue">
+                  <time [attr.datetime]="order.dueDate">{{ order.dueDate | date: 'd MMM y' }}</time>
+                  @if (order.isOverdue) { <small>Overdue</small> }
+                </span>
+                <span class="status" [attr.data-status]="order.status">{{ order.status | label }}</span>
+              </a>
+            </li>
+          } @empty {
+            <li class="empty"><p>No work orders with a due date.</p></li>
+          }
+        </ul>
+      </section>
+      @if (conditions().length) {
+        <section class="panel dashboard-panel" aria-labelledby="condition-title">
+          <div class="dashboard-panel-heading">
+            <div><h2 id="condition-title">Asset condition</h2><p class="hint">{{ d.totalAssets | number }} assets</p></div>
+            <a class="button small quiet" routerLink="/assets-list">View inventory<span class="icon" aria-hidden="true">arrow_forward</span></a>
+          </div>
+          <div class="condition-overview">
+            @if (d.totalAssets) {
+              <div class="condition-track" aria-hidden="true">
+                @for (row of conditions(); track row.key) {
+                  <span [attr.data-condition]="row.key" [style.flex-grow]="row.count"></span>
+                }
+              </div>
+            }
+            <ul class="condition-legend">
+              @for (row of conditions(); track row.key) {
+                <li>
+                  <a routerLink="/assets-list" [queryParams]="{ condition: row.key }">
+                    <span class="condition-key" [attr.data-condition]="row.key" aria-hidden="true"></span>
+                    <span>{{ row.label }}</span><strong>{{ row.count | number }}</strong>
+                    <span class="condition-share">{{ row.share | number: '1.0-0' }}%</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          </div>
+        </section>
+      }
+    </div>
+  } @else {
+    <div class="metrics">
+      @if (!d.conditions) {
+        <a [routerLink]="orders()" [queryParams]="{ status: 'AllOpen' }">Open work orders<strong>{{ d.openOrders | number }}</strong></a>
+        <a [routerLink]="orders()" [queryParams]="{ overdue: true }" [class.alert]="d.overdueOrders">Overdue<strong>{{ d.overdueOrders | number }}</strong></a>
+        <a [routerLink]="orders()" [queryParams]="{ completedThisMonth: true }">Completed this month<strong>{{ d.completedThisMonth | number }}</strong></a>
+      } @else {
+        <a [routerLink]="orders()" [queryParams]="{ districtId: districtParams().districtId, overdue: true }" [class.alert]="d.overdueOrders">Overdue<strong>{{ d.overdueOrders | number }}</strong></a>
+        <a [routerLink]="orders()" [queryParams]="{ districtId: districtParams().districtId, status: 'Completed' }">Repairs to verify<strong>{{ d.awaitingVerification | number }}</strong></a>
+      }
+    </div>
   <div class="columns">
-    <section class="panel">
-      <div class="section-heading"><h2>Due next</h2><a [routerLink]="orders()">All work orders</a></div>
+    <section class="panel due-panel">
+      <div class="section-heading">
+        <h2>Due next</h2>
+        <a [routerLink]="orders()">All work orders</a>
+      </div>
       @for (order of d.dueNext; track order.id) {
         <div class="record-row">
           <span><strong><a [routerLink]="['/work-orders', order.id]">{{ order.title }}</a></strong><small>{{ order.assetCode }}, due {{ order.dueDate | date: 'd MMM y' }}</small></span>
@@ -30,7 +115,9 @@
     <div class="stack">
       @if (conditions().length) {
         <section class="panel">
-          <h2>Asset condition</h2>
+          <div class="section-heading">
+            <h2>Asset condition</h2>
+          </div>
           @for (row of conditions(); track row.key) {
             <a class="link-row" routerLink="/assets-list" [queryParams]="{ condition: row.key, districtId: districtParams().districtId }">
               <span style="flex: 1">{{ row.label }} <span class="hint">{{ row.hint }}</span><span class="bar" [style.width.%]="row.share"></span></span>
@@ -39,12 +126,18 @@
           }
         </section>
       }
-      <section class="panel">
-        <h2>Go to</h2>
-        @for (link of h.shortcuts; track link.link) {
-          <a class="link-row" [routerLink]="link.link"><span class="with-icon"><span class="icon" aria-hidden="true">{{ link.icon }}</span>{{ link.label }}</span></a>
-        }
-      </section>
+      @if (h.shortcuts.length) {
+        <section class="panel">
+          <h2>Go to</h2>
+          @for (link of h.shortcuts; track link.link) {
+            <a class="link-row" [routerLink]="link.link"><span class="with-icon"><span class="icon" aria-hidden="true">{{ link.icon }}</span>{{ link.label }}</span></a>
+          }
+        </section>
+      }
     </div>
   </div>
+  }
+  @if (d.conditions) {
+    <app-dashboard-charts [monthly]="d.monthlyOrders" [districts]="d.damagedByDistrict" />
+  }
 }

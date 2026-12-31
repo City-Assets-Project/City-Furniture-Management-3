@@ -1,19 +1,30 @@
-<header class="page-header"><div><h1>Audit log</h1><p>Who changed what, and when. Entries cannot be edited.</p></div></header>
-<form class="filters" [formGroup]="filters" (ngSubmit)="apply()">
+<header class="page-header"><div><h1>Audit log</h1><p>Find who made a change, what changed and when.</p></div></header>
+<form class="filters filter-toolbar" [formGroup]="filters" (ngSubmit)="apply()">
   <label>Search<input type="search" formControlName="search" maxlength="100" placeholder="Person, code or name"></label>
   <label>Record<select formControlName="entityName"><option value="">All records</option>@for (record of records; track record) { <option [value]="record">{{ record | label }}</option> }</select></label>
-  <label>From<input type="date" formControlName="from"></label>
-  <label>To<input type="date" formControlName="to"></label>
-  <span class="actions"><button>Filter</button><button type="button" class="quiet" (click)="reset()">Clear</button></span>
+  <span class="actions"><button>Apply filters</button><button type="button" class="quiet" (click)="reset()">Clear</button></span>
+  <details class="extra-filters" [open]="!!(filters.controls['from'].value || filters.controls['to'].value || filters.controls['user'].value || filters.controls['action'].value)">
+    <summary>More filters</summary>
+    <div>
+      <label>Staff member<input type="search" formControlName="user" maxlength="100" placeholder="Name or email"></label>
+      <label>Action<input type="search" formControlName="action" maxlength="100" placeholder="For example, work order assigned"></label>
+      <label>From<input type="date" formControlName="from"></label>
+      <label>To<input type="date" formControlName="to"></label>
+    </div>
+  </details>
 </form>
 <app-load-state [loader]="list" />
 @if (list.data(); as p) {
   @if (p.items.length) {
-    <div class="table-wrap" [attr.aria-busy]="list.loading()"><table>
+    <div class="table-wrap record-list" role="region" aria-label="Audit log entries" tabindex="0" [attr.aria-busy]="list.loading()"><table role="table">
       <thead><tr><th>Time</th><th>Person</th><th>Change</th><th>Details</th></tr></thead>
       <tbody>
         @for (entry of p.items; track entry.id) {
-          <tr><td style="white-space: nowrap">{{ entry.timestamp | date: 'd MMM y' }}<small>{{ entry.timestamp | date: 'HH:mm' }}</small></td><td>{{ entry.userName }}</td><td>{{ entry.action | label }}</td><td>{{ entry.details ?? 'No details' }}<small>{{ entry.entityName | label }} {{ entry.entityId }}</small></td></tr>
+          <tr>
+            <td><time class="table-date" [attr.datetime]="entry.timestamp">{{ entry.timestamp | date: 'd MMM y' }}<small>{{ entry.timestamp | date: 'HH:mm' }}</small></time></td>
+            <td data-label="Person">{{ entry.userName }}</td><td data-label="Change">{{ entry.action | label }}</td>
+            <td class="record-wide" data-label="Details">{{ entry.details ?? 'No details' }}<small>{{ entry.entityName | label }} {{ entry.entityId }}</small></td>
+          </tr>
         }
       </tbody>
     </table></div>

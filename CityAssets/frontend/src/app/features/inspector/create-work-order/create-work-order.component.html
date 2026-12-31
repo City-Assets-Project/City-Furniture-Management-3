@@ -2,10 +2,13 @@
 <section class="panel stack">
     <p class="muted">An asset can have one open work order at a time.</p>
     <p class="notice error" role="alert" *ngIf="error">{{error}}</p><p *ngIf="loading">Loading inspections…</p>
+    @if (existingOrderId) {
+      <div class="actions"><a class="button primary" [routerLink]="['/work-orders', existingOrderId]">Open existing work order</a></div>
+    }
     <div *ngIf="!loading && !inspections.length" class="notice">There are no eligible inspections. <a routerLink="/new-inspection">Record an inspection first.</a></div>
     <form *ngIf="inspections.length" class="form" [formGroup]="form" (ngSubmit)="submit()">
       <label>Damaged inspection<select formControlName="inspectionId"><option [ngValue]="0">Choose inspection</option><option *ngFor="let i of inspections" [ngValue]="i.id">{{i.assetCode}}, rated {{i.conditionRating}} of 5, {{i.inspectedAt | date:'d MMM y'}}</option></select></label>
-      <ng-container *ngIf="selected as i"><div class="notice">{{i.assetCode}}, {{i.inspectorName}}, {{i.inspectedAt | date:'d MMM y, HH:mm'}}<p>{{i.notes}}</p><img *ngIf="i.photoUrl" class="photo" [src]="i.photoUrl" alt="Before repair"></div></ng-container>
+      <ng-container *ngIf="selected as i"><div class="notice"><a routerLink="/asset-details" [queryParams]="{id:i.assetId,inspection:i.id}">{{i.assetCode}}, inspection #{{i.id}}</a><p>{{i.inspectorName}} · {{i.inspectedAt | date:'d MMM y, HH:mm'}}</p><p>{{i.notes}}</p><img *ngIf="i.photoUrl" class="photo" [src]="i.photoUrl" alt="Before repair"></div></ng-container>
       <label>Title<input formControlName="title" maxlength="200"></label><label>Description<textarea formControlName="description" maxlength="2000"></textarea></label>
       <label>Priority<select formControlName="priority"><option *ngFor="let p of priorities" [value]="p">{{p}}</option></select></label>
       <label>Due date and time<input type="datetime-local" formControlName="dueDate"></label>

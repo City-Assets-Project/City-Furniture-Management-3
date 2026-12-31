@@ -1,2 +1,5 @@
-<header class="page-header"><div><h1>Register asset</h1><p>The asset code is created when you save.</p></div></header>
+<header class="page-header"><div>
+  <a class="back-link with-icon" routerLink="/assets-list"><span class="icon" aria-hidden="true">arrow_back</span>Asset inventory</a>
+  <h1>Register asset</h1><p>Enter the asset details and place it on the map.</p>
+</div></header>
 <app-asset-form [busy]="busy" [error]="error" (saved)="save($event)" />

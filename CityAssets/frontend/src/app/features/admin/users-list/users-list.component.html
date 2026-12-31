@@ -2,25 +2,30 @@
   <div><h1>Users</h1><p>Staff accounts, their roles and districts.</p></div>
   <a class="button primary" routerLink="/create-user"><span class="icon" aria-hidden="true">person_add</span>Create user</a>
 </header>
-<form class="filters" [formGroup]="filters" (ngSubmit)="apply()">
+<form class="filters filter-toolbar" [formGroup]="filters" (ngSubmit)="apply()">
   <label>Search<input type="search" formControlName="search" maxlength="100" placeholder="Name, email or phone"></label>
   <label>Role<select formControlName="role"><option value="">All roles</option>@for (role of roles; track role) { <option [value]="role">{{ role }}</option> }</select></label>
-  <label>District<select formControlName="districtId"><option value="">All districts</option>@for (d of districts.data(); track d.id) { <option [value]="d.id">{{ d.name }}</option> }</select></label>
-  <label>Account<select formControlName="isActive"><option value="">All accounts</option><option value="true">Active</option><option value="false">Deactivated</option></select></label>
-  <span class="actions"><button>Filter</button><button type="button" class="quiet" (click)="reset()">Clear</button></span>
+  <span class="actions"><button>Apply filters</button><button type="button" class="quiet" (click)="reset()">Clear</button></span>
+  <details class="extra-filters" [open]="!!(filters.controls['districtId'].value || filters.controls['isActive'].value)">
+    <summary>More filters</summary>
+    <div>
+      <label>District<select formControlName="districtId"><option value="">All districts</option>@for (d of districts.data(); track d.id) { <option [value]="d.id">{{ d.name }}</option> }</select></label>
+      <label>Account<select formControlName="isActive"><option value="">All accounts</option><option value="true">Active</option><option value="false">Deactivated</option></select></label>
+    </div>
+  </details>
 </form>
 <app-load-state [loader]="list" />
 @if (list.data(); as p) {
   @if (p.items.length) {
-    <div class="table-wrap" [attr.aria-busy]="list.loading()">
-      <table>
-        <thead><tr><th>Name</th><th>Phone</th><th>Role</th><th>District</th><th>Account</th></tr></thead>
+    <div class="table-wrap record-list" role="region" aria-label="Staff accounts" tabindex="0" [attr.aria-busy]="list.loading()">
+      <table role="table">
+        <thead><tr><th>Name</th><th>Role</th><th>District</th><th>Account</th></tr></thead>
         <tbody>
           @for (user of p.items; track user.id) {
             <tr>
               <td><a routerLink="/edit-user" [queryParams]="{ id: user.id }">{{ user.fullName }}</a><small>{{ user.email }}</small></td>
-              <td>{{ user.phoneNumber }}</td><td>{{ user.role }}</td><td>{{ user.districtName ?? 'None' }}</td>
-              <td><span class="status" [attr.data-status]="user.isActive ? 'Active' : 'Removed'">{{ user.isActive ? 'Active' : 'Deactivated' }}</span></td>
+              <td data-label="Role">{{ user.role }}</td><td data-label="District">{{ user.districtName ?? '—' }}</td>
+              <td data-label="Account"><span class="status" [attr.data-status]="user.isActive ? 'Active' : 'Removed'">{{ user.isActive ? 'Active' : 'Deactivated' }}</span></td>
             </tr>
           }
         </tbody>

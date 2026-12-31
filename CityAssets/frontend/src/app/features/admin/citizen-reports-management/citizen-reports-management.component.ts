@@ -29,7 +29,13 @@ export class CitizenReportsManagementComponent extends ListPage<CitizenReport> {
   private readonly fb = inject(FormBuilder);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   readonly priorities = PRIORITIES;
-  readonly filters = this.fb.nonNullable.group<Record<string, string>>({ status: '' });
+  readonly filters = this.fb.nonNullable.group<Record<string, string>>({ status: 'New' });
+  readonly reportViews = [
+    { value: 'New', label: 'Needs review' },
+    { value: 'Converted', label: 'Converted' },
+    { value: 'Dismissed', label: 'Dismissed' },
+    { value: '', label: 'All reports' },
+  ];
   readonly form = this.fb.nonNullable.group({
     assetId: [null as number | null, Validators.required],
     title: ['', [Validators.required, Validators.maxLength(200), Validators.pattern(/\S/)]],
@@ -37,12 +43,18 @@ export class CitizenReportsManagementComponent extends ListPage<CitizenReport> {
     dueDate: ['', Validators.required],
   });
   report: CitizenReport | null = null;
+  preview: CitizenReport | null = null;
   nearby: AssetMarker[] | null = null;
   busy = false;
   error = '';
   formError = '';
 
   protected fetch(query: Query): Promise<Page<CitizenReport>> { return this.api.citizenReports(query); }
+
+  showReports(status: string): void {
+    this.filters.controls['status'].setValue(status);
+    this.apply();
+  }
 
   async open(report: CitizenReport): Promise<void> {
     this.report = report;

@@ -22,6 +22,11 @@ export class AssetsListComponent extends ListPage<Asset> {
   });
   readonly filters = inject(FormBuilder).nonNullable.group<Record<string, string>>({ search: '', assetTypeId: '', districtId: '', condition: '', status: '', sort: 'code-asc' });
   constructor() { super(); void this.options.load(); }
+
+  mapFilters(): Query {
+    const query = this.route.snapshot.queryParamMap;
+    return { assetTypeId: query.get('assetTypeId'), districtId: query.get('districtId'), condition: query.get('condition') };
+  }
   protected fetch({ sort, ...query }: Query): Promise<Page<Asset>> {
     const [sortBy, sortDir] = String(sort).split('-');
     return this.api.assets({ ...query, sortBy, sortDir });

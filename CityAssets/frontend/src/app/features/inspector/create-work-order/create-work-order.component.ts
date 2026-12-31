@@ -13,13 +13,18 @@ export class CreateWorkOrderComponent implements OnInit {
   readonly priorities = PRIORITIES;
   readonly form = inject(FormBuilder).nonNullable.group({inspectionId:[0,[Validators.required,Validators.min(1)]],title:['',[Validators.required,Validators.maxLength(200)]],description:['',[Validators.required,Validators.maxLength(2000)]],priority:['Medium',Validators.required],dueDate:[localDateTime(),Validators.required]});
   inspections: Inspection[] = []; loading = false; busy = false; error = '';
+  existingOrderId: number | null = null;
   get selected(): Inspection | undefined { return this.inspections.find(i => i.id === this.form.controls.inspectionId.value); }
   ngOnInit(): void { void this.load(); }
   async load(): Promise<void> {
-    this.loading = true; this.error = '';
+    this.loading = true; this.error = ''; this.existingOrderId = null;
     try { this.inspections = await this.api.eligibleInspections(); const requested = Number(this.route.snapshot.queryParamMap.get('inspectionId'));
       if (requested && this.inspections.some(i => i.id === requested)) this.form.controls.inspectionId.setValue(requested);
-      else if (requested) this.error = 'The requested inspection is not eligible or does not belong to you.';
+      else if (requested > 0) {
+        const inspection = await this.api.inspection(requested);
+        this.existingOrderId = inspection.workOrderId;
+        this.error = this.existingOrderId ? 'A work order already exists for this inspection.' : 'This inspection is not eligible for a new work order.';
+      }
       if (!this.selected) this.form.controls.inspectionId.setValue(0);
     } catch(error) { this.error = describeError(error); } finally { this.loading = false; }
   }

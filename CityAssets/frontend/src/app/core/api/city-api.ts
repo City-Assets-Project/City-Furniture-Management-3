@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { CurrentUser, Inspection, Page } from '../../shared/maintenance/maintenance-models';
 import {
   AppNotification, Asset, AssetInput, AssetMarker, AssetType, AssetTypeInput, AuditEntry, CitizenReport,
-  ConvertReportInput, Dashboard, District, MaintenanceReport, Specialty, User, UserInput,
+  ConvertReportInput, Dashboard, District, MaintenanceReport, ReportAsset, Specialty, User, UserInput,
 } from './models';
 
 export type Query = Record<string, string | number | boolean | null | undefined>;
@@ -48,6 +48,7 @@ export class CityApi {
 
   assets(query: Query): Promise<Page<Asset>> { return this.get('/assets', query); }
   asset(id: number): Promise<Asset> { return this.get(`/assets/${id}`); }
+  assetByCode(code: string): Promise<Asset> { return this.get(`/assets/scan/${encodeURIComponent(code)}`); }
   saveAsset(id: number | null, input: AssetInput): Promise<Asset> { return id ? this.send('PUT', `/assets/${id}`, input) : this.send('POST', '/assets', input); }
   retireAsset(id: number): Promise<Asset> { return this.send('POST', `/assets/${id}/retire`); }
   assetMarkers(query: Query): Promise<AssetMarker[]> { return this.get('/assets/map', query); }
@@ -64,9 +65,12 @@ export class CityApi {
 
   maintenanceReport(query: Query): Promise<MaintenanceReport> { return this.get('/reports/maintenance', query); }
   workOrdersCsv(query: Query): Promise<Blob> { return firstValueFrom(this.http.get('/api/reports/work-orders.csv', { params: toParams(query), responseType: 'blob' })); }
+  workOrdersPdf(query: Query): Promise<Blob> { return firstValueFrom(this.http.get('/api/reports/work-orders.pdf', { params: toParams(query), responseType: 'blob' })); }
   auditLogs(query: Query): Promise<Page<AuditEntry>> { return this.get('/audit-logs', query); }
 
   citizenReports(query: Query): Promise<Page<CitizenReport>> { return this.get('/citizen-reports', query); }
+  reportAsset(code: string): Promise<ReportAsset> { return this.get(`/citizen-reports/public/assets/${encodeURIComponent(code)}`); }
+  submitReport(report: FormData): Promise<{ id: number }> { return this.send('POST', '/citizen-reports/public', report); }
   convertReport(id: number, input: ConvertReportInput): Promise<CitizenReport> { return this.send('POST', `/citizen-reports/${id}/convert`, input); }
   dismissReport(id: number): Promise<CitizenReport> { return this.send('PATCH', `/citizen-reports/${id}/dismiss`); }
 }

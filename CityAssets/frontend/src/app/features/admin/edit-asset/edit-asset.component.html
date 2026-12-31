@@ -1,6 +1,9 @@
 <app-load-state [loader]="state" />
 @if (state.data(); as asset) {
-  <header class="page-header"><div><h1>Edit {{ asset.code }}</h1><p>{{ asset.assetTypeName }}, {{ asset.districtName }}</p></div></header>
+  <header class="page-header"><div>
+    <a class="back-link with-icon" routerLink="/asset-details" [queryParams]="{ id: asset.id }"><span class="icon" aria-hidden="true">arrow_back</span>{{ asset.code }}</a>
+    <h1>Edit asset</h1><p>{{ asset.assetTypeName }}, {{ asset.districtName }}</p>
+  </div></header>
   @if (asset.status === 'Removed') {
     <div class="panel empty"><h2>This asset is retired</h2><p>Its history stays, but it cannot be changed any more.</p><a class="button" routerLink="/asset-details" [queryParams]="{ id: asset.id }">Asset details</a></div>
   } @else { <app-asset-form [asset]="asset" [busy]="busy" [error]="error" (saved)="save($event)" /> }

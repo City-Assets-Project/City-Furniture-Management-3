@@ -1,23 +1,51 @@
-<form class="filters" [formGroup]="filters" (ngSubmit)="apply()">
+@if (filters.controls['assetId'].value; as assetId) {
+  <div class="section-heading notice">
+    <span>Showing work orders for <a routerLink="/asset-details" [queryParams]="{ id: assetId }">this asset</a>.</span>
+    <button type="button" class="small quiet" (click)="removeAssetFilter()">Show all assets</button>
+  </div>
+}
+@if (filters.controls['completedThisMonth'].value === 'true') {
+  <p class="notice" role="status">Showing repairs completed this month.</p>
+}
+@if (showViews) {
+  <div class="view-filters" role="group" aria-label="Work order views">
+    @for (view of views; track view.label) {
+      <button type="button" class="quiet"
+        [attr.aria-pressed]="isViewActive(view.status, view.overdue)"
+        (click)="showView(view.status, view.overdue)">{{ view.label }}</button>
+    }
+  </div>
+}
+<form class="filters filter-toolbar" [formGroup]="filters" (ngSubmit)="apply()">
   <label>Search<input type="search" formControlName="search" maxlength="100" placeholder="Title or asset code"></label>
   <label>Status<select formControlName="status"><option value="">All statuses</option><option value="AllOpen">All open</option>@for (s of statuses; track s) { <option [value]="s">{{ s | label }}</option> }</select></label>
-  <label>Priority<select formControlName="priority"><option value="">All priorities</option>@for (p of priorities; track p) { <option [value]="p">{{ p }}</option> }</select></label>
-  <label>District<select formControlName="districtId"><option value="">All districts</option>@for (d of districts.data(); track d.id) { <option [value]="d.id">{{ d.name }}</option> }</select></label>
-  <label>Due date<select formControlName="overdue"><option value="">Any due date</option><option value="true">Overdue</option><option value="false">Not overdue</option></select></label>
-  <span class="actions"><button>Filter</button><button type="button" class="quiet" (click)="reset()">Clear</button></span>
+  <span class="actions"><button>Apply filters</button><button type="button" class="quiet" (click)="reset()">Clear</button></span>
+  <details class="extra-filters" [open]="!!(filters.controls['priority'].value || filters.controls['districtId'].value || filters.controls['overdue'].value)">
+    <summary>More filters</summary>
+    <div>
+      <label>Priority<select formControlName="priority"><option value="">All priorities</option>@for (p of priorities; track p) { <option [value]="p">{{ p }}</option> }</select></label>
+      <label>District<select formControlName="districtId"><option value="">All districts</option>@for (d of districts.data(); track d.id) { <option [value]="d.id">{{ d.name }}</option> }</select></label>
+      <label>Due date<select formControlName="overdue"><option value="">Any due date</option><option value="true">Overdue</option><option value="false">Not overdue</option></select></label>
+    </div>
+  </details>
 </form>
 <app-load-state [loader]="list" />
 @if (list.data(); as p) {
   @if (p.items.length) {
-    <div class="table-wrap" [attr.aria-busy]="list.loading()"><table>
+    <div class="table-wrap record-list work-order-table" role="region" aria-label="Work order results" tabindex="0" [attr.aria-busy]="list.loading()"><table role="table">
       <thead><tr><th>Work order</th><th>Asset</th><th>Priority</th><th>Status</th><th>Technician</th><th>Due</th></tr></thead>
       <tbody>
         @for (w of p.items; track w.id) {
           <tr>
-            <td><a [routerLink]="['/work-orders', w.id]">{{ w.title }}</a><small>Order {{ w.id }}</small></td><td style="white-space: nowrap">{{ w.assetCode }}<small>{{ w.district }}</small></td>
-            <td><span class="priority" [attr.data-priority]="w.priority">{{ w.priority }}</span></td>
-            <td><span class="status" [attr.data-status]="w.status">{{ w.status | label }}</span>@if (w.isOverdue) { <span class="status overdue">Overdue</span> }</td>
-            <td>{{ w.technicianName || 'Not assigned' }}</td><td style="white-space: nowrap">{{ w.dueDate | date: 'd MMM y' }}</td>
+            <td><a [routerLink]="['/work-orders', w.id]">{{ w.title }}</a><small>Order #{{ w.id }}</small></td>
+            <td data-label="Asset"><span class="table-code">{{ w.assetCode }}</span><small>{{ w.district }}</small></td>
+            <td data-label="Priority"><span class="priority" [attr.data-priority]="w.priority">{{ w.priority }}</span></td>
+            <td data-label="Status"><span class="status" [attr.data-status]="w.status">{{ w.status | label }}</span></td>
+            <td data-label="Technician">{{ w.technicianName || 'Not assigned' }}</td>
+            <td data-label="Due">
+              <time class="table-date" [attr.datetime]="w.dueDate">{{ w.dueDate | date: 'd MMM y' }}</time>
+              @if (w.isOverdue) { <small class="overdue-note">Overdue</small> }
+            </td>
           </tr>
         }
       </tbody>

@@ -1,0 +1,34 @@
+<div class="columns even dashboard-charts">
+  <section class="panel" aria-labelledby="monthly-title">
+    <h2 id="monthly-title">Work orders opened and completed</h2>
+    <p class="hint">Last six months</p>
+    <div class="dashboard-chart"><canvas #orders role="img" aria-label="Monthly opened and completed work orders"></canvas></div>
+    <details class="chart-values">
+      <summary>View monthly totals</summary>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Month</th><th class="number">Opened</th><th class="number">Completed</th></tr></thead>
+        <tbody>
+          @for (item of monthly(); track item.year + '-' + item.month) {
+            <tr><td>{{ item.month + '/1/' + item.year | date: 'MMM y' }}</td><td class="number">{{ item.opened }}</td><td class="number">{{ item.completed }}</td></tr>
+          }
+        </tbody>
+      </table></div>
+    </details>
+  </section>
+  <section class="panel" aria-labelledby="damaged-title">
+    <h2 id="damaged-title">Damaged assets by district</h2>
+    <p class="hint">Assets rated 1 or 2</p>
+    <div class="dashboard-chart"><canvas #damage role="img" aria-label="Damaged assets per district"></canvas></div>
+    <details class="chart-values">
+      <summary>View district totals</summary>
+      <div class="table-wrap"><table>
+        <thead><tr><th>District</th><th class="number">Damaged assets</th></tr></thead>
+        <tbody>
+          @for (item of districts(); track item.districtId) {
+            <tr><td><a routerLink="/assets-list" [queryParams]="{ districtId: item.districtId, condition: 'poor' }">{{ item.name }}</a></td><td class="number">{{ item.damaged }}</td></tr>
+          }
+        </tbody>
+      </table></div>
+    </details>
+  </section>
+</div>

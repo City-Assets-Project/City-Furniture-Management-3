@@ -1,29 +1,68 @@
-<header class="page-header"><div><h1>Citizen reports</h1><p>Damage reported by the public. Turn a report into a work order, or dismiss it.</p></div></header>
-<form class="filters" style="max-width: 260px" [formGroup]="filters">
-  <label>Show<select formControlName="status" (change)="apply()"><option value="">All reports</option><option value="New">New</option><option value="Converted">Converted</option><option value="Dismissed">Dismissed</option></select></label>
-</form>
+<header class="page-header"><div><h1>Citizen reports</h1><p>Review reported damage and create work orders for repairs.</p></div></header>
+<div class="view-filters" role="group" aria-label="Filter reports by status">
+  @for (view of reportViews; track view.value) {
+    <button type="button" class="quiet" [attr.aria-pressed]="filters.controls['status'].value === view.value"
+      (click)="showReports(view.value)">{{ view.label }}</button>
+  }
+</div>
 @if (error) { <p class="notice error" role="alert">{{ error }}</p> }
 <app-load-state [loader]="list" />
 @if (list.data(); as p) {
   @if (p.items.length) {
-    @for (item of p.items; track item.id) {
-      <article class="panel">
-        <div class="section-heading"><span class="muted">{{ item.createdAt | date: 'd MMM y, HH:mm' }}</span><span class="status" [attr.data-status]="item.status">{{ item.status }}</span></div>
-        <p style="margin: 12px 0; font-size: 18px; line-height: 26px; overflow-wrap: anywhere">{{ item.description }}</p>
-        @if (item.photoUrl) { <img class="photo" [src]="item.photoUrl" alt="Photo sent with the report"> }
-        <div class="section-heading" style="margin-top: 16px">
-          <span>
-            @if (item.assetId) { <a routerLink="/asset-details" [queryParams]="{ id: item.assetId }">{{ item.assetCode }}</a> } @else { <span class="muted">No asset chosen, near {{ item.latitude }}, {{ item.longitude }}</span> }
-          </span>
+    <section class="report-list" aria-label="Citizen report results" [attr.aria-busy]="list.loading()">
+      @for (item of p.items; track item.id) {
+        <article class="report-card" [attr.aria-label]="'Report ' + item.id">
+          <div class="report-content">
+            @if (item.photoUrl; as photo) {
+              <button type="button" class="report-thumbnail" [attr.aria-label]="'View photo for report ' + item.id"
+                (click)="preview = item; photoDialog.showModal()">
+                <img [src]="photo" alt="" loading="lazy">
+                <span class="icon" aria-hidden="true">zoom_in</span>
+              </button>
+            } @else {
+              <span class="report-placeholder icon" aria-hidden="true">campaign</span>
+            }
+            <div class="report-text">
+              <div class="report-meta">
+                <span class="status" [attr.data-status]="item.status">{{ item.status === 'New' ? 'Needs review' : item.status }}</span>
+                <time class="hint" [attr.datetime]="item.createdAt">{{ item.createdAt | date: 'd MMM y, HH:mm' }}</time>
+              </div>
+              <p class="report-description">{{ item.description }}</p>
+              @if (item.assetId) {
+                <a class="report-asset" routerLink="/asset-details" [queryParams]="{ id: item.assetId }">{{ item.assetCode }}</a>
+              } @else { <span class="hint">Asset not identified</span> }
+            </div>
+          </div>
           @if (item.status === 'New') {
-            <span class="actions"><button type="button" class="danger" (click)="dismiss(item)">Dismiss report</button><button type="button" (click)="open(item)">Create work order</button></span>
-          } @else if (item.workOrderId) { <a [routerLink]="['/work-orders', item.workOrderId]">Work order {{ item.workOrderId }}</a> }
-        </div>
-      </article>
-    }
+            <div class="actions report-actions">
+              <button type="button" class="small" (click)="open(item)">Create work order</button>
+              <button type="button" class="small quiet report-dismiss" (click)="dismiss(item)">Dismiss report</button>
+            </div>
+          } @else if (item.workOrderId) {
+            <a class="button small report-order" [routerLink]="['/work-orders', item.workOrderId]">Work order #{{ item.workOrderId }}</a>
+          }
+        </article>
+      }
+    </section>
     <app-pager [page]="p" (go)="go($event)" />
-  } @else { <div class="panel empty"><h2>No reports here</h2><p>New reports from the public appear on this page.</p></div> }
+  } @else {
+    <div class="panel empty">
+      @if (filters.controls['status'].value === 'New') {
+        <h2>No reports to review</h2><button type="button" (click)="showReports('')">View all reports</button>
+      } @else { <h2>No matching reports</h2> }
+    </div>
+  }
 }
+<dialog #photoDialog class="dialog report-photo-dialog" aria-labelledby="report-photo-title" (close)="preview = null">
+  <div class="section-heading">
+    <h2 id="report-photo-title">Report photo</h2>
+    <button type="button" class="small quiet" (click)="photoDialog.close()" autofocus>Close</button>
+  </div>
+  @if (preview?.photoUrl; as photo) {
+    <img [src]="photo" alt="Photo submitted with the report">
+    <p>{{ preview?.description }}</p>
+  }
+</dialog>
 <dialog #dialog class="dialog wide" aria-labelledby="convert-title" (close)="report = null">
   @if (report; as item) {
     <h2 id="convert-title">Create work order</h2>

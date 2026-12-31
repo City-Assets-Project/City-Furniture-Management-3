@@ -2,11 +2,14 @@
 @if (state.data(); as asset) {
   @let role = auth.user()?.role;
   <header class="page-header">
-    <div><h1>{{ asset.code }}</h1><p>{{ asset.assetTypeName }}, {{ asset.street }}, {{ asset.districtName }}</p></div>
+    <div>
+      <a class="back-link with-icon" routerLink="/assets-list"><span class="icon" aria-hidden="true">arrow_back</span>Asset inventory</a>
+      <h1>{{ asset.code }}</h1><p>{{ asset.assetTypeName }}, {{ asset.street }}, {{ asset.districtName }}</p>
+    </div>
     @if (asset.status !== 'Removed') {
       <div class="actions">
         @if (role === 'Admin') {
-          <a class="button" routerLink="/qr-labels" [queryParams]="{ search: asset.code }">Print QR label</a>
+          <a class="button" routerLink="/qr-labels" [queryParams]="{ search: asset.code, label: asset.id }">Print QR label</a>
           <a class="button" routerLink="/edit-asset" [queryParams]="{ id: asset.id }">Edit asset</a>
         }
         @if (role !== 'Technician') { <a class="button primary" routerLink="/new-inspection" [queryParams]="{ assetId: asset.id }">New inspection</a> }
@@ -26,16 +29,34 @@
         </dl>
       </section>
       <section class="panel">
-        <h2>Inspections</h2>
+        <div class="section-heading">
+          <h2>{{ inspectionId() ? 'Inspection #' + inspectionId() : 'Inspections' }}</h2>
+          @if (inspectionId()) { <a class="button small quiet" routerLink="/asset-details" [queryParams]="{ id: asset.id }">All inspections</a> }
+        </div>
         <app-load-state [loader]="history" />
-        @if (history.data(); as items) {
+        @if (inspections(); as items) {
           @for (item of items; track item.id) {
-            <div class="record-row"><span><strong>{{ item.inspectedAt | date: 'd MMM y' }}, {{ item.inspectorName }}</strong><small>{{ item.notes || 'No notes' }}</small></span><span class="condition" [attr.data-rating]="item.conditionRating">{{ item.conditionRating }} of 5</span></div>
-          } @empty { <p class="muted" style="margin-top: 16px">{{ role === 'Technician' ? 'No inspections you can see.' : 'This asset has not been inspected yet.' }}</p> }
+            <div class="record-row" [id]="'inspection-' + item.id">
+              <div><strong>{{ item.inspectedAt | date: 'd MMM y' }}, {{ item.inspectorName }}</strong><small>{{ item.notes || 'No notes' }}</small></div>
+              <div class="actions">
+                <span class="condition" [attr.data-rating]="item.conditionRating">{{ item.conditionRating }} of 5</span>
+                @if (item.workOrderId && role !== 'Technician') {
+                  <a class="button small quiet" [routerLink]="['/work-orders', item.workOrderId]">Work order #{{ item.workOrderId }}</a>
+                } @else if (item.canCreateWorkOrder) {
+                  <a class="button small" routerLink="/create-work-order" [queryParams]="{ inspectionId: item.id }">Create work order</a>
+                }
+              </div>
+            </div>
+          } @empty { <p class="muted" style="margin-top: 16px">{{ inspectionId() ? 'This inspection is unavailable for this asset.' : 'This asset has not been inspected yet.' }}</p> }
         }
       </section>
       <section class="panel">
-        <h2>Work orders</h2>
+        <div class="section-heading">
+          <h2>Work orders</h2>
+          @if (workOrders.data()?.totalCount) {
+            <a class="button small quiet" [routerLink]="role === 'Technician' ? '/my-work-orders' : '/work-orders-list'" [queryParams]="{ assetId: asset.id }">View all for this asset</a>
+          }
+        </div>
         <app-load-state [loader]="workOrders" />
         @if (workOrders.data(); as orders) {
           @for (order of orders.items; track order.id) {
@@ -45,13 +66,25 @@
       </section>
     </div>
     <div class="stack">
-      <section class="panel"><h2>Location</h2><div class="form"><app-location-map [latitude]="asset.latitude" [longitude]="asset.longitude" /><p class="hint">{{ asset.latitude }}, {{ asset.longitude }}</p></div></section>
+      <section class="panel">
+        <div class="section-heading">
+          <h2>Location</h2>
+          @if (asset.status !== 'Removed') {
+            <a class="button small quiet" routerLink="/assets-map" [queryParams]="{ lat: asset.latitude, lng: asset.longitude }">Open assets map</a>
+          }
+        </div>
+        <div class="form"><app-location-map [latitude]="asset.latitude" [longitude]="asset.longitude" /><p class="hint">{{ asset.latitude }}, {{ asset.longitude }}</p></div>
+      </section>
       @if (asset.photoUrl) { <section class="panel"><h2>Photo</h2><div class="form"><img class="photo" [src]="asset.photoUrl" [alt]="asset.assetTypeName + ' ' + asset.code"></div></section> }
       @if (role === 'Admin' && asset.status !== 'Removed') {
-        <section class="panel"><h2>Retire asset</h2>
+        <details class="panel record-option">
+          <summary>Retire asset</summary>
           @if (asset.status === 'UnderMaintenance') { <p class="muted">Finish or cancel its open work order first.</p> }
-          @else { <p class="muted">For an asset that is gone from the street. This is final.</p><div class="actions" style="margin-top: 16px"><button type="button" class="danger" [disabled]="busy" (click)="retire(asset)">Retire asset</button></div> }
-        </section>
+          @else {
+            <p class="muted">Retire this asset when it is permanently removed from service. Its history stays available.</p>
+            <div class="actions"><button type="button" class="danger" [disabled]="busy" (click)="retire(asset)">Retire asset</button></div>
+          }
+        </details>
       }
     </div>
   </div>
