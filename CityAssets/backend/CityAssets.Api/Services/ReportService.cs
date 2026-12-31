@@ -4,6 +4,9 @@ using CityAssets.Api.DTOs.Operations;
 using CityAssets.Core.Enums;
 using CityAssets.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using QuestPDF.Fluent;
+using QuestPDF.Helpers;
+using QuestPDF.Infrastructure;
 
 namespace CityAssets.Api.Services;
 
@@ -11,6 +14,7 @@ public interface IReportService
 {
     Task<ServiceResult<MaintenanceReportDto>> MaintenanceAsync(ReportQuery query, CancellationToken ct);
     Task<ServiceResult<byte[]>> WorkOrdersCsvAsync(ReportQuery query, CancellationToken ct);
+    Task<ServiceResult<byte[]>> WorkOrdersPdfAsync(ReportQuery query, CancellationToken ct);
 }
 
 /// <summary>FR-26 to FR-28. Every number is about the work orders created in the chosen period.</summary>
@@ -58,6 +62,54 @@ public sealed class ReportService(AppDbContext db) : IReportService
         }
         // The byte order mark makes Excel read Arabic text correctly.
         return ServiceResult<byte[]>.Success(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray());
+    }
+
+    public async Task<ServiceResult<byte[]>> WorkOrdersPdfAsync(ReportQuery query, CancellationToken ct)
+    {
+        var (from, to) = Period(query);
+        if (from > to) return ServiceResult<byte[]>.Fail(ServiceError.Validation, "The start date must not be after the end date.");
+        var rows = await LoadAsync(from, to, ct);
+        var columns = new[] { "Work order", "Asset code", "Type", "District", "Technician", "Created", "Completed", "Cost (JOD)" };
+        var pdf = Document.Create(document => document.Page(page =>
+        {
+            page.Size(PageSizes.A4.Landscape());
+            page.Margin(28);
+            page.DefaultTextStyle(style => style.FontSize(9));
+            page.Header().PaddingBottom(14).Column(column =>
+            {
+                column.Item().Text("CityAssets maintenance report").FontSize(20).Bold();
+                column.Item().Text($"{from:dd MMM yyyy} to {to:dd MMM yyyy} (created date) · {rows.Count} work orders");
+            });
+            page.Content().Table(table =>
+            {
+                table.ColumnsDefinition(definition =>
+                {
+                    definition.RelativeColumn(3);
+                    foreach (var _ in columns.Skip(1)) definition.RelativeColumn();
+                });
+                table.Header(header =>
+                {
+                    foreach (var name in columns)
+                        header.Cell().Background(Colors.Grey.Lighten3).Padding(5).Text(name).Bold();
+                });
+                foreach (var row in rows)
+                {
+                    foreach (var value in new[]
+                    {
+                        $"#{row.Id} {row.Title}", row.Asset, row.AssetType, row.District, row.Technician,
+                        Day(row.CreatedAt), Day(row.CompletedAt), row.Cost?.ToString("0.00", CultureInfo.InvariantCulture),
+                    })
+                        table.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(5).Text(value ?? "—");
+                }
+                if (rows.Count == 0) table.Cell().ColumnSpan((uint)columns.Length).Padding(8).Text("No work orders in this period.");
+            });
+            page.Footer().AlignRight().Text(text =>
+            {
+                text.Span("Page ");
+                text.CurrentPageNumber();
+            });
+        })).GeneratePdf();
+        return ServiceResult<byte[]>.Success(pdf);
     }
 
     private Task<List<Row>> LoadAsync(DateOnly from, DateOnly to, CancellationToken ct)

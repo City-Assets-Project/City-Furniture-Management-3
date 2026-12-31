@@ -21,9 +21,13 @@ public record UnreadCountDto(int Count);
 /// <summary>Home page numbers. Admin: the whole city. Inspector: their district. Technician: their own orders (asset numbers are null).</summary>
 public record DashboardDto(string Scope, int? TotalAssets, int? AssetsUnderMaintenance, ConditionCountsDto? Conditions,
     int OpenOrders, int OverdueOrders, int AssignedOrders, int InProgressOrders, int AwaitingVerification,
-    int? NewCitizenReports, IReadOnlyList<DashboardOrderDto> DueNext);
+    int? NewCitizenReports, IReadOnlyList<DashboardOrderDto> DueNext, double? AverageRepairDays,
+    int CompletedThisMonth, IReadOnlyList<DashboardMonthDto> MonthlyOrders,
+    IReadOnlyList<DamagedDistrictDto> DamagedByDistrict);
 public record ConditionCountsDto(int Good, int Fair, int Poor, int NotInspected);
 public record DashboardOrderDto(int Id, string Title, string AssetCode, string Priority, string Status, DateTime DueDate, bool IsOverdue);
+public record DashboardMonthDto(int Year, int Month, int Opened, int Completed);
+public record DamagedDistrictDto(int DistrictId, string Name, int Damaged);
 
 // ---------- FR-26 to FR-28: reports ----------
 
@@ -51,6 +55,8 @@ public sealed class AuditLogQuery
     [MaxLength(100)] public string? Search { get; set; }
     /// <summary>User, Asset, AssetType, District, WorkOrder or CitizenReport.</summary>
     [MaxLength(50)] public string? EntityName { get; set; }
+    [MaxLength(100)] public string? User { get; set; }
+    [MaxLength(100)] public string? Action { get; set; }
     public DateOnly? From { get; set; }
     public DateOnly? To { get; set; }
     [Range(1, 1000000)] public int Page { get; set; } = 1;
@@ -67,6 +73,18 @@ public sealed class CitizenReportQuery
     [Range(1, 1000000)] public int Page { get; set; } = 1;
     [Range(1, 100)] public int PageSize { get; set; } = 20;
 }
+
+public sealed class SubmitCitizenReportRequest
+{
+    [MaxLength(30)] public string? AssetCode { get; set; }
+    [Range(-90d, 90d)] public double? Latitude { get; set; }
+    [Range(-180d, 180d)] public double? Longitude { get; set; }
+    [Required, MaxLength(500)] public string Description { get; set; } = string.Empty;
+    [Required] public IFormFile? Photo { get; set; }
+}
+
+public record ReportAssetDto(string Code, string Type, string Street);
+public record CitizenReportReceipt(int Id);
 
 public sealed class ConvertCitizenReportRequest
 {
