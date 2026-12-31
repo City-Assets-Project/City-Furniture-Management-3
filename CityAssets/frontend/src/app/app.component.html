@@ -1,17 +1,22 @@
-<div class="shell" [class.bare]="!user()">
+<div class="shell" [class.bare]="!user()" [class.admin-shell]="isAdmin()">
   @if (user()) {
     <aside class="sidebar">
       <div class="bar-top">
-        <a class="brand" routerLink="/dashboard">CityAssets</a>
+        <a class="brand" routerLink="/dashboard">
+          @if (isAdmin()) { <span class="brand-mark icon" aria-hidden="true">location_city</span> }
+          CityAssets
+        </a>
         <button type="button" class="menu-button" aria-controls="main-menu" [attr.aria-expanded]="menuOpen()" (click)="menuOpen.set(!menuOpen())">
           <span class="icon" aria-hidden="true">{{ menuOpen() ? 'close' : 'menu' }}</span>Menu
         </button>
       </div>
       <nav id="main-menu" aria-label="Main navigation" [class.open]="menuOpen()">
         @for (group of navigation(); track group.label) {
-          <div class="nav-group"><p>{{ group.label }}</p>
+          <div class="nav-group">
+            @if (group.label) { <p>{{ group.label }}</p> }
             @for (link of group.links; track link.path) {
-              <a [routerLink]="link.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+              <a [routerLink]="link.path" routerLinkActive="active" ariaCurrentWhenActive="page"
+                [class.current-section]="adminSection()?.link?.path === link.path">
                 <span class="icon" aria-hidden="true">{{ link.icon }}</span>{{ link.label }}
                 @if (link.path === '/notifications' && unread.count()) { <span class="count">{{ unread.count() }}<span class="visually-hidden"> unread</span></span> }
               </a>
@@ -23,15 +28,51 @@
   }
   <div class="workspace">
     @if (user(); as u) {
-      <header class="topbar">
-        <span class="who">{{ u.fullName }}<small>{{ u.role }}{{ u.districtName ? ', ' + u.districtName : '' }}</small></span>
-        <span class="actions">
-          <a class="button quiet" routerLink="/my-profile">My profile</a>
-          <button type="button" class="quiet" (click)="signOut()">Sign out</button>
-        </span>
-      </header>
+      @if (isAdmin()) {
+        <header class="topbar admin-topbar">
+          <span class="workspace-label">Admin workspace</span>
+          <div class="actions">
+            <a class="button quiet notifications-link" routerLink="/notifications" routerLinkActive="active"
+              ariaCurrentWhenActive="page" [attr.aria-label]="unread.count() ? 'Notifications, ' + unread.count() + ' unread' : 'Notifications'"
+              title="Notifications">
+              <span class="icon" aria-hidden="true">notifications</span>
+              @if (unread.count()) { <span class="notification-count" aria-hidden="true">{{ unread.count() }}</span> }
+            </a>
+            <details class="account-menu" #account (keydown.escape)="account.open = false; accountSummary.focus()">
+              <summary #accountSummary>
+                <span class="account-avatar" aria-hidden="true">{{ u.fullName.slice(0, 1).toUpperCase() }}</span>
+                <span class="who">{{ u.fullName }}</span>
+                <span class="icon" aria-hidden="true">expand_more</span>
+              </summary>
+              <div class="account-options">
+                <a class="button quiet" routerLink="/my-profile" (click)="account.open = false"><span class="icon" aria-hidden="true">person</span>My profile</a>
+                <button type="button" class="quiet" (click)="signOut()"><span class="icon" aria-hidden="true">logout</span>Sign out</button>
+              </div>
+            </details>
+          </div>
+        </header>
+      } @else {
+        <header class="topbar">
+          <span class="who">{{ u.fullName }}<small>{{ u.role }}{{ u.districtName ? ', ' + u.districtName : '' }}</small></span>
+          <span class="actions">
+            <a class="button quiet" routerLink="/my-profile">My profile</a>
+            <button type="button" class="quiet" (click)="signOut()">Sign out</button>
+          </span>
+        </header>
+      }
     }
     <main [class.main]="!signIn()" id="content">
+      @if (adminSection(); as section) {
+        @if (section.tabs; as tabs) {
+          <nav class="section-nav" [attr.aria-label]="section.link.label">
+            @for (tab of tabs; track tab.path) {
+              <a [routerLink]="tab.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+                <span class="icon" aria-hidden="true">{{ tab.icon }}</span>{{ tab.label }}
+              </a>
+            }
+          </nav>
+        }
+      }
       @if (flash.message(); as message) { <p class="notice success" role="status">{{ message }}</p> }
       <router-outlet />
     </main>

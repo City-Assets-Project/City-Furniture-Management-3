@@ -1,29 +1,37 @@
 <header class="page-header">
-  <div><h1>Asset inventory</h1><p>Every bench, light, sign and bin the city looks after.</p></div>
-  @if (auth.user()?.role === 'Admin') { <a class="button primary" routerLink="/create-asset"><span class="icon" aria-hidden="true">add</span>Register asset</a> }
+  <div><h1>Asset inventory</h1><p>Find assets by code, type or location.</p></div>
+  <div class="actions">
+    <a class="button" routerLink="/assets-map" [queryParams]="mapFilters()"><span class="icon" aria-hidden="true">map</span>View on map</a>
+    @if (auth.user()?.role === 'Admin') { <a class="button primary" routerLink="/create-asset"><span class="icon" aria-hidden="true">add</span>Register asset</a> }
+  </div>
 </header>
-<form class="filters" [formGroup]="filters" (ngSubmit)="apply()">
+<form class="filters filter-toolbar" [formGroup]="filters" (ngSubmit)="apply()">
   <label>Search<input type="search" formControlName="search" maxlength="100" placeholder="Code or street"></label>
   <label>Type<select formControlName="assetTypeId"><option value="">All types</option>@for (type of options.data()?.types; track type.id) { <option [value]="type.id">{{ type.name }}</option> }</select></label>
-  <label>District<select formControlName="districtId"><option value="">All districts</option>@for (d of options.data()?.districts; track d.id) { <option [value]="d.id">{{ d.name }}</option> }</select></label>
-  <label>Condition<select formControlName="condition"><option value="">All conditions</option><option value="good">Good (4 or 5)</option><option value="fair">Fair (3)</option><option value="poor">Poor (1 or 2)</option><option value="none">Not inspected</option></select></label>
-  <label>Status<select formControlName="status"><option value="">In use</option><option value="Active">Active</option><option value="UnderMaintenance">Under maintenance</option><option value="Removed">Retired</option></select></label>
-  <label>Sort by<select formControlName="sort"><option value="code-asc">Code, A to Z</option><option value="code-desc">Code, Z to A</option><option value="lastInspected-asc">Oldest inspection first</option><option value="lastInspected-desc">Newest inspection first</option></select></label>
-  <span class="actions"><button>Filter</button><button type="button" class="quiet" (click)="reset()">Clear</button></span>
+  <span class="actions"><button>Apply filters</button><button type="button" class="quiet" (click)="reset()">Clear</button></span>
+  <details class="extra-filters" [open]="!!(filters.controls['districtId'].value || filters.controls['condition'].value || filters.controls['status'].value || filters.controls['sort'].value !== 'code-asc')">
+    <summary>More filters and sorting</summary>
+    <div>
+      <label>District<select formControlName="districtId"><option value="">All districts</option>@for (d of options.data()?.districts; track d.id) { <option [value]="d.id">{{ d.name }}</option> }</select></label>
+      <label>Condition<select formControlName="condition"><option value="">All conditions</option><option value="good">Good (4 or 5)</option><option value="fair">Fair (3)</option><option value="poor">Poor (1 or 2)</option><option value="none">Not inspected</option></select></label>
+      <label>Status<select formControlName="status"><option value="">In use</option><option value="Active">Active</option><option value="UnderMaintenance">Under maintenance</option><option value="Removed">Retired</option></select></label>
+      <label>Sort by<select formControlName="sort"><option value="code-asc">Code, A to Z</option><option value="code-desc">Code, Z to A</option><option value="lastInspected-asc">Oldest inspection first</option><option value="lastInspected-desc">Newest inspection first</option></select></label>
+    </div>
+  </details>
 </form>
 <app-load-state [loader]="list" />
 @if (list.data(); as p) {
   @if (p.items.length) {
-    <div class="table-wrap" [attr.aria-busy]="list.loading()"><table>
+    <div class="table-wrap record-list" role="region" aria-label="Asset inventory results" tabindex="0" [attr.aria-busy]="list.loading()"><table role="table">
       <thead><tr><th>Asset</th><th>Location</th><th>Condition</th><th>Status</th><th>Last inspected</th></tr></thead>
       <tbody>
         @for (asset of p.items; track asset.id) {
           <tr>
-            <td><a routerLink="/asset-details" [queryParams]="{ id: asset.id }">{{ asset.code }}</a><small>{{ asset.assetTypeName }}</small></td>
-            <td>{{ asset.street }}<small>{{ asset.districtName }}</small></td>
-            <td><span class="condition" [attr.data-rating]="asset.conditionRating">{{ asset.conditionRating ? asset.conditionRating + ' of 5' : 'Not inspected' }}</span></td>
-            <td><span class="status" [attr.data-status]="asset.status">{{ asset.status === 'Removed' ? 'Retired' : (asset.status | label) }}</span></td>
-            <td>{{ asset.lastInspectedAt ? (asset.lastInspectedAt | date: 'd MMM y') : 'Never' }}</td>
+            <td><a class="table-code" routerLink="/asset-details" [queryParams]="{ id: asset.id }">{{ asset.code }}</a><small>{{ asset.assetTypeName }}</small></td>
+            <td data-label="Location">{{ asset.street }}<small>{{ asset.districtName }}</small></td>
+            <td data-label="Condition"><span class="condition" [attr.data-rating]="asset.conditionRating">{{ asset.conditionRating ? asset.conditionRating + ' of 5' : 'Not inspected' }}</span></td>
+            <td data-label="Status"><span class="status" [attr.data-status]="asset.status">{{ asset.status === 'Removed' ? 'Retired' : (asset.status | label) }}</span></td>
+            <td data-label="Last inspected"><span class="table-date">{{ asset.lastInspectedAt ? (asset.lastInspectedAt | date: 'd MMM y') : 'Never' }}</span></td>
           </tr>
         }
       </tbody>

@@ -1,12 +1,13 @@
 namespace CityAssets.Api.Services;
 
-/// <summary>FR-15/19: the shared upload implementation for maintenance photos only.</summary>
+/// <summary>Validates and stores JPEG/PNG photos for maintenance and citizen reports.</summary>
 public sealed class MaintenancePhotoStore(IWebHostEnvironment environment)
 {
     private const string Prefix = "/uploads/maintenance/";
+    private const string CitizenPrefix = "/uploads/citizen-reports/";
     public const long MaxBytes = 5 * 1024 * 1024;
-    private string Folder => Path.Combine(environment.WebRootPath ??
-        Path.Combine(environment.ContentRootPath, "wwwroot"), "uploads", "maintenance");
+    private string Folder(string prefix) => Path.Combine(environment.WebRootPath ??
+        Path.Combine(environment.ContentRootPath, "wwwroot"), "uploads", prefix.TrimEnd('/').Split('/')[^1]);
 
     public bool Exists(string? url)
     {
@@ -15,10 +16,14 @@ public sealed class MaintenancePhotoStore(IWebHostEnvironment environment)
         string name = url[Prefix.Length..];
         string ext = Path.GetExtension(name);
         return name == Path.GetFileName(name) && !name.Contains('\\') && (ext is ".jpg" or ".png") && Guid.TryParseExact(Path.GetFileNameWithoutExtension(name), "N", out _)
-            && File.Exists(Path.Combine(Folder, name));
+            && File.Exists(Path.Combine(Folder(Prefix), name));
     }
 
-    public async Task<ServiceResult<string>> SaveAsync(IFormFile? file, CancellationToken ct)
+    public Task<ServiceResult<string>> SaveAsync(IFormFile? file, CancellationToken ct) => SaveAsync(file, Prefix, ct);
+    public Task<ServiceResult<string>> SaveCitizenReportAsync(IFormFile? file, CancellationToken ct) => SaveAsync(file, CitizenPrefix, ct);
+    public void DiscardCitizenReportPhoto(string url) => File.Delete(Path.Combine(Folder(CitizenPrefix), Path.GetFileName(url)));
+
+    private async Task<ServiceResult<string>> SaveAsync(IFormFile? file, string prefix, CancellationToken ct)
     {
         if (file is null || file.Length < 8 || file.Length > MaxBytes)
             return ServiceResult<string>.Fail(ServiceError.Validation, "Choose a JPEG or PNG up to 5 MB.");
@@ -30,9 +35,10 @@ public sealed class MaintenancePhotoStore(IWebHostEnvironment environment)
         var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
         if (!(png && ext == ".png") && !(jpeg && (ext is ".jpg" or ".jpeg")))
             return ServiceResult<string>.Fail(ServiceError.Validation, "Invalid image type or signature.");
-        Directory.CreateDirectory(Folder);
+        var folder = Folder(prefix);
+        Directory.CreateDirectory(folder);
         var name = Guid.NewGuid().ToString("N") + (png ? ".png" : ".jpg");
-        var path = Path.Combine(Folder, name);
+        var path = Path.Combine(folder, name);
         try
         {
             await using var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
@@ -40,6 +46,6 @@ public sealed class MaintenancePhotoStore(IWebHostEnvironment environment)
             await input.CopyToAsync(output, ct);
         }
         catch { File.Delete(path); throw; }
-        return ServiceResult<string>.Success(Prefix + name);
+        return ServiceResult<string>.Success(prefix + name);
     }
 }

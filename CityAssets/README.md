@@ -4,7 +4,7 @@
 
 Repository: https://github.com/City-Assets-Project/City-Assets
 
-**Status:** Standalone pages are grouped by role. Sign-in and every admin, inspector and technician screen use the .NET API. Only the public damage report form and the old `scan-result` screen still use browser-local data.
+**Status:** Staff workflows and public damage submissions use the .NET API. Older scan and work-order links lead to the current inspection and work-order pages.
 
 ## Prerequisites
 - Node.js and npm, Angular CLI (or `npx ng`)
@@ -41,6 +41,8 @@ dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Po
 dotnet user-secrets set "Jwt:Key" "ANY_RANDOM_STRING_OF_AT_LEAST_32_CHARACTERS"
 ```
 The `cityassets` database is created automatically on the first run.
+
+For notification email in development, start a local SMTP inbox such as MailDev or smtp4dev. For MailDev on port 1025, set `Smtp:Host` to `127.0.0.1` and `Smtp:Port` to `1025` in user secrets. The default sender is `no-reply@cityassets.local`. For an authenticated SMTP provider, configure `Smtp:From`, `Smtp:EnableSsl`, `Smtp:Username` and `Smtp:Password` as needed. In-app notifications work independently of email delivery.
 
 ### 2. Run
 ```bash

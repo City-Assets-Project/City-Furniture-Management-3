@@ -1,8 +1,11 @@
 <app-load-state [loader]="state" />
 @if (state.data(); as s) {
   <header class="page-header">
-    <div><h1>{{ s.user.fullName }}</h1><p><span class="status" [attr.data-status]="s.user.isActive ? 'Active' : 'Removed'">{{ s.user.isActive ? 'Active' : 'Deactivated' }}</span></p></div>
-    <a class="button" routerLink="/users-list">All users</a>
+    <div>
+      <a class="back-link with-icon" routerLink="/users-list"><span class="icon" aria-hidden="true">arrow_back</span>Users</a>
+      <h1>{{ s.user.fullName }}</h1>
+      <p><span class="status" [attr.data-status]="s.user.isActive ? 'Active' : 'Removed'">{{ s.user.isActive ? 'Active' : 'Deactivated' }}</span></p>
+    </div>
   </header>
   <div class="columns even">
     <section class="panel">
@@ -15,7 +18,7 @@
           @if (!s.user.districtId) { <option [ngValue]="null">No district</option> }
           @for (d of s.districts; track d.id) { <option [ngValue]="d.id">{{ d.name }}</option> }
         </select></label>
-        <button class="primary" [disabled]="busy || isMe()" [attr.aria-busy]="busy === 'role'">{{ busy === 'role' ? 'Saving…' : 'Save role and district' }}</button>
+        <div class="actions"><button class="primary" [disabled]="busy || isMe()" [attr.aria-busy]="busy === 'role'">{{ busy === 'role' ? 'Saving…' : 'Save role and district' }}</button></div>
       </form>
     </section>
     <section class="panel">

@@ -1,12 +1,12 @@
 import { Component, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { CityApi } from '../../../core/api/city-api';
 import { describeError } from '../../../core/api/api-error';
 import { AssetInput } from '../../../core/api/models';
 import { Flash } from '../../../shared/ui/flash';
 import { AssetFormComponent } from '../asset-form/asset-form.component';
 
-@Component({ selector: 'app-create-asset', standalone: true, imports: [AssetFormComponent], templateUrl: './create-asset.component.html' })
+@Component({ selector: 'app-create-asset', standalone: true, imports: [AssetFormComponent, RouterLink], templateUrl: './create-asset.component.html' })
 export class CreateAssetComponent {
   private readonly api = inject(CityApi);
   private readonly router = inject(Router);

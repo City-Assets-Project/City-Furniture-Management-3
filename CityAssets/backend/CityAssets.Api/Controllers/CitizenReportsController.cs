@@ -5,6 +5,7 @@ using CityAssets.Api.Services;
 using CityAssets.Core.Constants;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace CityAssets.Api.Controllers;
 
@@ -13,6 +14,25 @@ namespace CityAssets.Api.Controllers;
 [Authorize(Roles = RoleNames.Admin)]
 public sealed class CitizenReportsController(ICitizenReportService service) : ApiControllerBase
 {
+    [AllowAnonymous]
+    [HttpGet("public/assets/{code}")]
+    public async Task<ActionResult<ReportAssetDto>> FindReportAsset(string code, CancellationToken ct)
+    {
+        var result = await service.FindReportAssetAsync(code, ct);
+        return result.IsSuccess ? Ok(result.Value) : ServiceProblem(result);
+    }
+
+    [AllowAnonymous]
+    [HttpPost("public")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(MaintenancePhotoStore.MaxBytes + 64 * 1024)]
+    [EnableRateLimiting("citizen-reports")]
+    public async Task<ActionResult<CitizenReportReceipt>> Submit([FromForm] SubmitCitizenReportRequest request, CancellationToken ct)
+    {
+        var result = await service.SubmitAsync(request, HttpContext.Connection.RemoteIpAddress?.ToString(), ct);
+        return result.IsSuccess ? StatusCode(StatusCodes.Status201Created, result.Value) : ServiceProblem(result);
+    }
+
     /// <summary>One page of reports, newest first. The sender's IP address is never returned.</summary>
     [HttpGet]
     public Task<PagedResult<CitizenReportDto>> List([FromQuery] CitizenReportQuery query, CancellationToken ct) => service.ListAsync(query, ct);

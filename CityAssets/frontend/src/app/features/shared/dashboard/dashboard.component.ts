@@ -7,20 +7,16 @@ import { Role } from '../../../shared/maintenance/maintenance-models';
 import { LabelPipe } from '../../../shared/ui/label.pipe';
 import { LoadStateComponent } from '../../../shared/ui/load-state.component';
 import { Loader } from '../../../shared/ui/loader';
+import { DashboardChartsComponent } from './dashboard-charts.component';
 
-interface Tile { label: string; value: number; link: string; params?: Record<string, string | number>; alert?: boolean; }
+interface Tile { label: string; value: number; link: string; params?: Record<string, string>; alert?: boolean; icon: string; }
 interface Home { title: string; intro: string; action: { label: string; icon: string; link: string }; shortcuts: { label: string; icon: string; link: string }[]; }
 
 const HOMES: Record<Role, Home> = {
   Admin: {
-    title: 'Operations dashboard', intro: 'Assets, inspections and maintenance across the city.',
+    title: 'Operations dashboard', intro: 'See what needs attention across the city.',
     action: { label: 'Register asset', icon: 'add', link: '/create-asset' },
-    shortcuts: [
-      { label: 'Review citizen reports', icon: 'campaign', link: '/citizen-reports-management' },
-      { label: 'Open maintenance reports', icon: 'bar_chart', link: '/maintenance-reports' },
-      { label: 'Print QR labels', icon: 'qr_code_2', link: '/qr-labels' },
-      { label: 'Manage users', icon: 'group', link: '/users-list' },
-    ],
+    shortcuts: [],
   },
   Inspector: {
     title: 'District dashboard', intro: 'Assets and maintenance in your district.',
@@ -42,7 +38,7 @@ const HOMES: Record<Role, Home> = {
 };
 
 /** The home page after sign-in. Each role gets its own numbers, actions and links. */
-@Component({ selector: 'app-dashboard', standalone: true, imports: [DatePipe, DecimalPipe, RouterLink, LabelPipe, LoadStateComponent], templateUrl: './dashboard.component.html' })
+@Component({ selector: 'app-dashboard', standalone: true, imports: [DatePipe, DecimalPipe, RouterLink, LabelPipe, LoadStateComponent, DashboardChartsComponent], templateUrl: './dashboard.component.html' })
 export class DashboardComponent {
   private readonly api = inject(CityApi);
   readonly auth = inject(AuthService);
@@ -50,24 +46,16 @@ export class DashboardComponent {
   readonly home = computed(() => HOMES[this.auth.user()?.role ?? 'Technician']);
   readonly state = new Loader(() => this.api.dashboard());
   readonly orders = computed(() => (this.auth.user()?.role === 'Technician' ? '/my-work-orders' : '/work-orders-list'));
+  readonly isAdmin = computed(() => this.auth.user()?.role === 'Admin');
 
-  readonly tiles = computed<Tile[]>(() => {
+  readonly tiles = computed((): Tile[] => {
     const d = this.state.data();
-    const user = this.auth.user();
-    if (!d || !user) return [];
-    // The list behind each tile is filtered the same way, so it shows the same number.
-    const scope: Record<string, string | number> = user.role === 'Inspector' && user.districtId ? { districtId: user.districtId } : {};
-    const open: Tile = { label: 'Open work orders', value: d.openOrders, link: this.orders(), params: { ...scope, status: 'AllOpen' } };
-    const overdue: Tile = { label: 'Overdue', value: d.overdueOrders, link: this.orders(), params: { ...scope, overdue: 'true' }, alert: d.overdueOrders > 0 };
-    const verify: Tile = { label: 'Waiting for verification', value: d.awaitingVerification, link: this.orders(), params: { ...scope, status: 'Completed' } };
-    if (user.role === 'Technician') {
-      return [{ label: 'Ready to start', value: d.assignedOrders, link: this.orders(), params: { status: 'Assigned' } },
-        { label: 'In progress', value: d.inProgressOrders, link: this.orders(), params: { status: 'InProgress' } }, overdue, verify];
-    }
-    const assets: Tile = { label: 'Assets', value: d.totalAssets ?? 0, link: '/assets-list', params: scope };
-    return user.role === 'Admin'
-      ? [assets, open, overdue, verify, { label: 'New citizen reports', value: d.newCitizenReports ?? 0, link: '/citizen-reports-management' }]
-      : [assets, open, overdue, verify];
+    if (!d || !this.isAdmin()) return [];
+    return [
+      { label: 'Overdue work orders', icon: 'schedule', value: d.overdueOrders, link: this.orders(), params: { overdue: 'true' }, alert: d.overdueOrders > 0 },
+      { label: 'Repairs to verify', icon: 'fact_check', value: d.awaitingVerification, link: this.orders(), params: { status: 'Completed' } },
+      { label: 'New citizen reports', icon: 'campaign', value: d.newCitizenReports ?? 0, link: '/citizen-reports-management' },
+    ];
   });
 
   readonly conditions = computed(() => {

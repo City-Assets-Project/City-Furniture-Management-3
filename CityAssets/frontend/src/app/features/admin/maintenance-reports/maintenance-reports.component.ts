@@ -25,18 +25,21 @@ export class MaintenanceReportsComponent {
       months: share(data.byMonth.map(row => ({ ...row, first: new Date(row.year, row.month - 1, 1) }))),
     };
   });
-  exporting = false;
+  exporting: 'pdf' | 'csv' | null = null;
   error = '';
 
   constructor() { void this.report.load(); }
 
-  async exportCsv(): Promise<void> {
+  async exportReport(format: 'pdf' | 'csv'): Promise<void> {
     const report = this.report.data();
     if (!report || this.exporting) return;
-    this.exporting = true;
+    this.exporting = format;
     this.error = '';
     // The period of the numbers on screen, even if the date fields were changed since.
-    try { download(await this.api.workOrdersCsv({ from: report.from, to: report.to }), `work-orders-${report.from}-to-${report.to}.csv`); }
-    catch (error) { this.error = describeError(await readBlobError(error)); } finally { this.exporting = false; }
+    const period = { from: report.from, to: report.to };
+    try {
+      const file = format === 'pdf' ? await this.api.workOrdersPdf(period) : await this.api.workOrdersCsv(period);
+      download(file, `work-orders-${report.from}-to-${report.to}.${format}`);
+    } catch (error) { this.error = describeError(await readBlobError(error)); } finally { this.exporting = null; }
   }
 }

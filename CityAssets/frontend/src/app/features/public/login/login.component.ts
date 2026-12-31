@@ -1,13 +1,13 @@
 import { Component, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { describeError } from '../../../core/api/api-error';
 import { safeReturnUrl } from '../../../shared/maintenance/maintenance-rules';
 import { FieldErrorComponent } from '../../../shared/ui/field-error.component';
 
-@Component({ selector: 'app-login', standalone: true, imports: [ReactiveFormsModule, FieldErrorComponent], templateUrl: './login.component.html' })
+@Component({ selector: 'app-login', standalone: true, imports: [ReactiveFormsModule, RouterLink, FieldErrorComponent], templateUrl: './login.component.html' })
 export class LoginComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);

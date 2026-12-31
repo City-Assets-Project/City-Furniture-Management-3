@@ -13,6 +13,6 @@ import { PagerComponent } from '../../../shared/ui/pager.component';
 export class AuditLogsComponent extends ListPage<AuditEntry> {
   private readonly api = inject(CityApi);
   readonly records = ['User', 'Asset', 'AssetType', 'District', 'WorkOrder', 'CitizenReport'];
-  readonly filters = inject(FormBuilder).nonNullable.group<Record<string, string>>({ search: '', entityName: '', from: '', to: '' });
+  readonly filters = inject(FormBuilder).nonNullable.group<Record<string, string>>({ search: '', entityName: '', user: '', action: '', from: '', to: '' });
   protected fetch(query: Query): Promise<Page<AuditEntry>> { return this.api.auditLogs(query); }
 }

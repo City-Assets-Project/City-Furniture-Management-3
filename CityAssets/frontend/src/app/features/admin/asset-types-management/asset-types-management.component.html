@@ -1,21 +1,26 @@
 <header class="page-header">
-  <div><h1>Asset types</h1><p>What the city looks after. The prefix starts every asset code of that type.</p></div>
+  <div><h1>Asset types</h1><p>Manage asset categories and the prefixes used in their codes.</p></div>
   <button type="button" class="primary" (click)="open(null)"><span class="icon" aria-hidden="true">add</span>Add asset type</button>
 </header>
 @if (error) { <p class="notice error" role="alert">{{ error }}</p> }
 <app-load-state [loader]="list" />
 @if (list.data(); as types) {
   @if (types.length) {
-    <div class="table-wrap"><table>
-      <thead><tr><th>Name</th><th>Prefix</th><th>Example code</th><th class="number">Assets</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+    <div class="table-wrap record-list" role="region" aria-label="Asset types" tabindex="0"><table role="table">
+      <thead><tr><th>Name</th><th>Code prefix</th><th class="number">Assets</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
       <tbody>
         @for (type of types; track type.id) {
           <tr>
             <td><span class="with-icon"><span class="icon" aria-hidden="true">{{ type.iconName }}</span>{{ type.name }}</span></td>
-            <td>{{ type.prefix }}</td><td>{{ type.prefix }}-000001</td><td class="number">{{ type.assetCount | number }}</td>
-            <td><span class="actions" style="justify-content: flex-end">
-              @if (!type.assetCount) { <button type="button" class="small danger" [attr.aria-label]="'Delete ' + type.name" (click)="remove(type)">Delete</button> }
+            <td data-label="Code prefix">{{ type.prefix }}<small class="table-code">{{ type.prefix }}-000001</small></td>
+            <td class="number" data-label="Assets">
+              @if (type.assetCount) {
+                <a routerLink="/assets-list" [queryParams]="{ assetTypeId: type.id }" [attr.aria-label]="type.assetCount + ' assets of type ' + type.name">{{ type.assetCount | number }}</a>
+              } @else { 0 }
+            </td>
+            <td class="record-wide"><span class="actions table-actions">
               <button type="button" class="small" [attr.aria-label]="'Edit ' + type.name" (click)="open(type)">Edit</button>
+              @if (!type.assetCount) { <button type="button" class="small danger" [attr.aria-label]="'Delete ' + type.name" (click)="remove(type)">Delete</button> }
             </span></td>
           </tr>
         }
@@ -30,11 +35,22 @@
     @if (formError) { <p class="notice error" role="alert" style="margin: 0">{{ formError }}</p> }
     <label>Name<input formControlName="name" placeholder="Bench"><app-field-error [control]="form.controls.name" /></label>
     <label>Prefix<input formControlName="prefix" maxlength="5" placeholder="BEN" style="text-transform: uppercase"><app-field-error [control]="form.controls.prefix" pattern="Use 2 to 5 English letters." /></label>
-    <label>Icon name
-      <span class="with-icon"><input formControlName="iconName" placeholder="event_seat">@if (form.controls.iconName.valid) { <span class="icon" aria-hidden="true">{{ form.controls.iconName.value }}</span> }</span>
-      <span class="hint">A Material Symbols name, for example event_seat, light or delete.</span>
-      <app-field-error [control]="form.controls.iconName" pattern="Use small letters, digits and _ only." />
-    </label>
+    <fieldset class="checks icon-picker">
+      <legend>Type icon</legend>
+      @for (icon of icons; track icon.name) {
+        <button type="button" class="small" [attr.aria-pressed]="!customIcon && form.controls.iconName.value === icon.name" (click)="chooseIcon(icon.name)">
+          <span class="icon" aria-hidden="true">{{ icon.name }}</span>{{ icon.label }}
+        </button>
+      }
+      <button type="button" class="small" [attr.aria-pressed]="customIcon" (click)="customIcon = true">Custom icon</button>
+    </fieldset>
+    @if (customIcon) {
+      <label>Material Symbols name<input formControlName="iconName" placeholder="event_seat">
+        <app-field-error [control]="form.controls.iconName" pattern="Use small letters, digits and _ only." />
+      </label>
+    } @else if (form.controls.iconName.touched && form.controls.iconName.invalid) {
+      <p class="field-error" role="alert">Choose a type icon.</p>
+    }
     <div class="actions" style="margin-top: 8px"><button type="button" (click)="close()">Cancel</button><button class="primary" [disabled]="busy" [attr.aria-busy]="busy">{{ busy ? 'Saving…' : 'Save asset type' }}</button></div>
   </form>
 </dialog>

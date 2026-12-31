@@ -24,12 +24,6 @@ public class AssetLabelService : IAssetLabelService
     private readonly AppDbContext _db;
     private readonly IQrCodeService _qr;
 
-    static AssetLabelService()
-    {
-        // QuestPDF needs a license type. The Community license is free for students and small teams.
-        QuestPDF.Settings.License = LicenseType.Community;
-    }
-
     public AssetLabelService(AppDbContext db, IQrCodeService qr)
     {
         _db = db;

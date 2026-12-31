@@ -166,6 +166,17 @@ assert transition(inspector, oid, 'verify')['status'] == 'Verified'
 assert_asset(admin, asset_id, 'Active', 5)
 transition(inspector, oid, 'reopen', {'reason': 'Final order must stay closed'}, expected=400)
 assert not any(w['id'] == oid for w in call('GET', '/work-orders/my/map', owner)[1])
+history = call('GET', f'/inspections/asset/{asset_id}', inspector)[1]
+assert any(item['id'] == order['inspectionId'] and item['workOrderId'] == oid for item in history)
+asset_orders = call('GET', f'/work-orders?assetId={asset_id}', admin)[1]['items']
+assert any(item['id'] == oid for item in asset_orders) and all(item['assetId'] == asset_id for item in asset_orders)
+completed = call('GET', '/work-orders/my?completedThisMonth=true', owner)[1]
+assert any(item['id'] == oid for item in completed['items'])
+assert call('GET', '/dashboard', owner)[1]['completedThisMonth'] == completed['totalCount']
+lat, lng = order['latitude'], order['longitude']
+area = f'minLat={lat - .01}&maxLat={lat + .01}&minLng={lng - .01}&maxLng={lng + .01}'
+markers = call('GET', f'/assets/map?{area}&condition=good', inspector)[1]
+assert any(item['id'] == asset_id and item['conditionRating'] == 5 for item in markers)
 
 # The asset can enter a NEW lifecycle; cancellation must not pretend it was repaired.
 third = inspection(inspector, asset_id, photo)

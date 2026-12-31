@@ -15,7 +15,7 @@
         <button type="button" class="quiet small" style="justify-self: start" [attr.aria-pressed]="showPassword" (click)="showPassword = !showPassword">{{ showPassword ? 'Hide password' : 'Show password' }}</button>
         <button class="primary large block" [disabled]="busy" [attr.aria-busy]="busy">{{ busy ? 'Signing in…' : 'Sign in' }}</button>
       </form>
-      <p class="hint">Accounts are created by a city administrator.</p>
+      <a routerLink="/public-damage-report">Report damage without signing in</a>
     </div>
   </section>
 </div>

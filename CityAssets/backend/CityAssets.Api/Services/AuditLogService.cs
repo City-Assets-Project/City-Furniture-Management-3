@@ -18,10 +18,21 @@ public sealed class AuditLogService(AppDbContext db) : IAuditLogService
         var q = db.AuditLogs.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
-            var text = query.Search.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
-            q = q.Where(a => EF.Functions.ILike(a.User.FullName, $"%{text}%") || EF.Functions.ILike(a.Details!, $"%{text}%"));
+            var pattern = ContainsPattern(query.Search);
+            q = q.Where(a => EF.Functions.ILike(a.User.FullName, pattern) || EF.Functions.ILike(a.Details!, pattern));
         }
         if (!string.IsNullOrWhiteSpace(query.EntityName)) q = q.Where(a => a.EntityName == query.EntityName);
+        if (!string.IsNullOrWhiteSpace(query.User))
+        {
+            var pattern = ContainsPattern(query.User);
+            q = q.Where(a => EF.Functions.ILike(a.User.FullName, pattern) || EF.Functions.ILike(a.User.Email, pattern));
+        }
+        if (!string.IsNullOrWhiteSpace(query.Action))
+        {
+            var pattern = query.Action.Trim().Replace(" ", "");
+            var action = ContainsPattern(pattern);
+            q = q.Where(a => EF.Functions.ILike(a.Action, action));
+        }
         if (query.From is DateOnly from)
         {
             var start = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
@@ -38,4 +49,7 @@ public sealed class AuditLogService(AppDbContext db) : IAuditLogService
             .Select(a => new AuditLogDto(a.Id, a.Timestamp, a.User.FullName, a.Action, a.EntityName, a.EntityId, a.Details)).ToListAsync(ct);
         return new(items, total, query.Page, query.PageSize);
     }
+
+    private static string ContainsPattern(string value) =>
+        $"%{value.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
 }

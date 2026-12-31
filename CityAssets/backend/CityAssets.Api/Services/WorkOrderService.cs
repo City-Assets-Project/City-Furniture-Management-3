@@ -88,6 +88,13 @@ public sealed class WorkOrderService(AppDbContext db, MaintenancePhotoStore phot
         }
         if (request.OpenOnly) q = q.Where(w => w.Status != WorkOrderStatus.Verified && w.Status != WorkOrderStatus.Cancelled);
         var now = DateTime.UtcNow;
+        if (request.CompletedThisMonth)
+        {
+            var start = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+            var end = start.AddMonths(1);
+            q = q.Where(w => w.CompletedAt >= start && w.CompletedAt < end &&
+                (w.Status == WorkOrderStatus.Completed || w.Status == WorkOrderStatus.Verified));
+        }
         if (request.Overdue == true) q = q.Where(w => w.DueDate < now &&
             (w.Status == WorkOrderStatus.Open || w.Status == WorkOrderStatus.Assigned || w.Status == WorkOrderStatus.InProgress));
         if (request.Overdue == false) q = q.Where(w => w.DueDate >= now ||

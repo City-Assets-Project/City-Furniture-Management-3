@@ -27,11 +27,14 @@ export interface AssetMarker {
 }
 
 export interface DashboardOrder { id: number; title: string; assetCode: string; priority: Priority; status: OrderStatus; dueDate: string; isOverdue: boolean; }
+export interface DashboardMonth { year: number; month: number; opened: number; completed: number; }
+export interface DamagedDistrict { districtId: number; name: string; damaged: number; }
 export interface Dashboard {
   scope: string; totalAssets: number | null; assetsUnderMaintenance: number | null;
   conditions: { good: number; fair: number; poor: number; notInspected: number } | null;
   openOrders: number; overdueOrders: number; assignedOrders: number; inProgressOrders: number; awaitingVerification: number;
   newCitizenReports: number | null; dueNext: DashboardOrder[];
+  averageRepairDays: number | null; completedThisMonth: number; monthlyOrders: DashboardMonth[]; damagedByDistrict: DamagedDistrict[];
 }
 export interface AppNotification { id: number; title: string; message: string; link: string | null; isRead: boolean; createdAt: string; }
 
@@ -48,3 +51,4 @@ export interface CitizenReport {
   photoUrl: string | null; status: CitizenReportStatus; workOrderId: number | null; createdAt: string;
 }
 export interface ConvertReportInput { assetId: number | null; title: string; priority: string; dueDate: string; }
+export interface ReportAsset { code: string; type: string; street: string; }

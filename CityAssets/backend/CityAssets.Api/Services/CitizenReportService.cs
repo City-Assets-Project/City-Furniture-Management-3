@@ -12,18 +12,68 @@ namespace CityAssets.Api.Services;
 public interface ICitizenReportService
 {
     Task<PagedResult<CitizenReportDto>> ListAsync(CitizenReportQuery query, CancellationToken ct);
+    Task<ServiceResult<ReportAssetDto>> FindReportAssetAsync(string code, CancellationToken ct);
+    Task<ServiceResult<CitizenReportReceipt>> SubmitAsync(SubmitCitizenReportRequest request, string? submitterIp, CancellationToken ct);
     Task<ServiceResult<CitizenReportDto>> ConvertAsync(int id, ConvertCitizenReportRequest request, int adminId, CancellationToken ct);
     Task<ServiceResult<CitizenReportDto>> DismissAsync(int id, CancellationToken ct);
 }
 
 /// <summary>Admin side of the citizen reports: New becomes Converted (a work order is created) or Dismissed. Both are final.</summary>
-public sealed class CitizenReportService(AppDbContext db, MaintenanceNotificationEvents events) : ICitizenReportService
+public sealed class CitizenReportService(AppDbContext db, MaintenanceNotificationEvents events,
+    IAssetScanService scan, MaintenancePhotoStore photos) : ICitizenReportService
 {
     private static readonly Expression<Func<CitizenReport, CitizenReportDto>> ToDto = r => new CitizenReportDto(
         r.Id, r.AssetId, r.Asset == null ? null : r.Asset.Code, r.Latitude, r.Longitude, r.Description, r.PhotoUrl,
         r.Status.ToString(), r.WorkOrderId, r.CreatedAt);
 
     private static ServiceResult<CitizenReportDto> Fail(ServiceError error, string message) => ServiceResult<CitizenReportDto>.Fail(error, message);
+
+    public async Task<ServiceResult<ReportAssetDto>> FindReportAssetAsync(string code, CancellationToken ct)
+    {
+        var result = await scan.FindByCodeAsync(code, ct);
+        return result.Value is { } asset
+            ? ServiceResult<ReportAssetDto>.Success(new(asset.Code, asset.AssetTypeName, asset.Street))
+            : ServiceResult<ReportAssetDto>.Fail(result.Error!.Value, result.Message!);
+    }
+
+    public async Task<ServiceResult<CitizenReportReceipt>> SubmitAsync(SubmitCitizenReportRequest request, string? submitterIp, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(request.Description))
+            return ServiceResult<CitizenReportReceipt>.Fail(ServiceError.Validation, "Describe the damage.");
+        var report = new CitizenReport { Description = request.Description.Trim(), SubmitterIp = submitterIp };
+        if (!string.IsNullOrWhiteSpace(request.AssetCode))
+        {
+            var result = await scan.FindByCodeAsync(request.AssetCode, ct);
+            if (result.Value is not { } asset)
+                return ServiceResult<CitizenReportReceipt>.Fail(result.Error!.Value, result.Message!);
+            report.AssetId = asset.Id;
+            report.Latitude = asset.Latitude;
+            report.Longitude = asset.Longitude;
+        }
+        else if (request.Latitude is double latitude && request.Longitude is double longitude
+            && double.IsFinite(latitude) && double.IsFinite(longitude))
+        {
+            report.Latitude = latitude;
+            report.Longitude = longitude;
+        }
+        else
+        {
+            return ServiceResult<CitizenReportReceipt>.Fail(ServiceError.Validation, "Choose the damaged asset's location on the map.");
+        }
+
+        var photo = await photos.SaveCitizenReportAsync(request.Photo, ct);
+        if (photo.Value is not { } url)
+            return ServiceResult<CitizenReportReceipt>.Fail(photo.Error!.Value, photo.Message!);
+        report.PhotoUrl = url;
+        db.CitizenReports.Add(report);
+        try { await db.SaveChangesAsync(ct); }
+        catch
+        {
+            photos.DiscardCitizenReportPhoto(url);
+            throw;
+        }
+        return ServiceResult<CitizenReportReceipt>.Success(new(report.Id));
+    }
 
     public async Task<PagedResult<CitizenReportDto>> ListAsync(CitizenReportQuery query, CancellationToken ct)
     {

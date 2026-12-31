@@ -28,4 +28,13 @@ public sealed class ReportsController(IReportService service) : ApiControllerBas
         var result = await service.WorkOrdersCsvAsync(query, ct);
         return result.IsSuccess ? File(result.Value!, "text/csv", "work-orders.csv") : ServiceProblem(result);
     }
+
+    /// <summary>Download a PDF of work orders created in the selected period.</summary>
+    [HttpGet("work-orders.pdf")]
+    [Produces("application/pdf")]
+    public async Task<IActionResult> WorkOrdersPdf([FromQuery] ReportQuery query, CancellationToken ct)
+    {
+        var result = await service.WorkOrdersPdfAsync(query, ct);
+        return result.IsSuccess ? File(result.Value!, "application/pdf", "work-orders.pdf") : ServiceProblem(result);
+    }
 }

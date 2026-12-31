@@ -3,7 +3,9 @@
     <div class="actions"><a class="button" routerLink="/qr-scanner">Scan QR</a></div>
     <form class="form" [formGroup]="lookup" (ngSubmit)="loadAsset()"><label>Asset code or ID<input formControlName="value" placeholder="BEN-000001"></label><button [disabled]="busy || uploading || lookup.invalid">Find asset</button></form>
     <p class="notice error" role="alert" *ngIf="error">{{error}}</p>
-    <ng-container *ngIf="asset as a"><h2>{{a.code}}, {{a.assetType}}</h2><dl class="facts"><div><dt>District</dt><dd>{{a.district}}</dd></div><div><dt>Street</dt><dd>{{a.street}}</dd></div><div><dt>Status</dt><dd>{{a.status | label}}</dd></div><div><dt>Previous rating</dt><dd>{{a.conditionRating ?? 'Not inspected'}}</dd></div></dl>
+    <ng-container *ngIf="asset as a">
+      <div class="section-heading"><h2>{{a.code}}, {{a.assetType}}</h2><a class="button small quiet" routerLink="/asset-details" [queryParams]="{id:a.id}">Asset details</a></div>
+      <dl class="facts"><div><dt>District</dt><dd>{{a.district}}</dd></div><div><dt>Street</dt><dd>{{a.street}}</dd></div><div><dt>Status</dt><dd>{{a.status | label}}</dd></div><div><dt>Current rating</dt><dd>{{a.conditionRating ?? 'Not inspected'}}</dd></div></dl>
       <form class="form" *ngIf="!result" [formGroup]="form" (ngSubmit)="submit()">
         <label>Condition rating<select formControlName="conditionRating"><option [ngValue]="5">5, excellent</option><option [ngValue]="4">4, good</option><option [ngValue]="3">3, fair</option><option [ngValue]="2">2, poor</option><option [ngValue]="1">1, broken</option></select></label>
         <label>Notes<textarea formControlName="notes" maxlength="2000" placeholder="Describe the condition"></textarea></label>
@@ -14,6 +16,11 @@
     </ng-container>
     <div *ngIf="result as r" class="notice success"><strong>The inspection is saved.</strong><p>Rated {{r.conditionRating}} of 5, {{r.inspectedAt | date:'d MMM y, HH:mm'}}</p>
       <a class="button primary" *ngIf="r.canCreateWorkOrder" routerLink="/create-work-order" [queryParams]="{inspectionId:r.id}">Create work order</a>
-      <p *ngIf="r.conditionRating <= 2 && !r.canCreateWorkOrder">An existing work order or the asset's status prevents a new order.</p><div class="actions"><button (click)="resetInspection()">Record another inspection</button><a class="button" routerLink="/qr-scanner">Scan another asset</a></div>
+      <p *ngIf="r.conditionRating <= 2 && !r.canCreateWorkOrder">Check the existing repair work before creating another order.</p>
+      <div class="actions">
+        <a class="button" routerLink="/asset-details" [queryParams]="{id:r.assetId,inspection:r.id}">View saved inspection</a>
+        <button type="button" class="quiet" (click)="resetInspection()">Inspect this asset again</button>
+        <a class="button quiet" routerLink="/qr-scanner">Scan another asset</a>
+      </div>
     </div><p *ngIf="busy" aria-live="polite">Working…</p>
   </section>

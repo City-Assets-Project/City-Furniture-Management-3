@@ -1,25 +1,35 @@
 <header class="page-header">
-  <div><h1>{{ page.title }}</h1><p>{{ page.description }}</p></div>
-  @if (page.create) { <a class="button" [routerLink]="['/', page.create]">＋ {{ pagesTitle(page.create) }}</a> }
-  @if (page.back) { <a class="button secondary" [routerLink]="['/', page.back]">Back</a> }
+  <div><h1>Report damage</h1><p>Send a photo and location so the city can review the damage.</p></div>
+  <a class="button quiet" routerLink="/login" [queryParams]="code ? { returnUrl: '/assets/scan/' + code } : {}">Staff sign in</a>
 </header>
-@if (error) { <p class="notice error" role="alert">{{ error }}</p> }
-@if (message) { <p class="notice" role="status">{{ message }}</p> }
-
-<form class="panel form" #entryForm="ngForm" (ngSubmit)="entryForm.valid && save()">
-  @for (field of page.fields; track field.key) {
-    <label>{{ field.label }}
-      @if (field.source || field.options) {
-        <select [name]="field.key" [(ngModel)]="draft[field.key]" [required]="!field.optional">
-          <option value="">Choose {{ field.label.toLowerCase() }}</option>
-          @for (option of options(field); track option.value) { <option [value]="option.value">{{ option.label }}</option> }
-        </select>
-      } @else if (field.type === 'textarea') {
-        <textarea rows="4" [name]="field.key" [(ngModel)]="draft[field.key]" [required]="!field.optional"></textarea>
+@if (receipt) {
+  <section class="panel empty" role="status"><h2>Report #{{ receipt }} received</h2><p>The city can now review your report.</p></section>
+} @else {
+  @if (code) { <app-load-state [loader]="asset" /> }
+  @if (!code || asset.data()) {
+    <form class="panel form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @if (error) { <p class="notice error" role="alert">{{ error }}</p> }
+      @if (asset.data(); as item) {
+        <dl class="facts"><div><dt>Asset</dt><dd>{{ item.code }} · {{ item.type }}</dd></div><div><dt>Street</dt><dd>{{ item.street }}</dd></div></dl>
       } @else {
-        <input [type]="field.type || 'text'" [name]="field.key" [(ngModel)]="draft[field.key]" [required]="!field.optional" [min]="field.min" [max]="field.max" [step]="field.key === 'condition' ? '1' : 'any'" [email]="field.type === 'email'">
+        <div class="stack">
+          <h2>Location</h2>
+          <p class="hint">Place a pin on the map or enter the coordinates.</p>
+          <app-location-map [editable]="true" [latitude]="form.controls.latitude.value" [longitude]="form.controls.longitude.value" (picked)="form.patchValue($event)" />
+          <details class="extra-filters">
+            <summary>Enter coordinates</summary>
+            <div>
+              <label>Latitude<input type="number" step="any" formControlName="latitude"><app-field-error [control]="form.controls.latitude" /></label>
+              <label>Longitude<input type="number" step="any" formControlName="longitude"><app-field-error [control]="form.controls.longitude" /></label>
+            </div>
+          </details>
+        </div>
       }
-    </label>
+      <label>Describe the damage<textarea rows="4" maxlength="500" formControlName="description" placeholder="For example, the seat is cracked."></textarea><app-field-error [control]="form.controls.description" pattern="Describe the damage." /></label>
+      <label>Photo<input type="file" accept="image/jpeg,image/png" (change)="choosePhoto($event)"><span class="hint">JPEG or PNG, up to 5 MB.</span></label>
+      <div class="actions"><button class="primary" [disabled]="busy" [attr.aria-busy]="busy">{{ busy ? 'Sending…' : 'Submit report' }}</button></div>
+    </form>
+  } @else if (asset.error()) {
+    <a class="button" routerLink="/public-damage-report">Report a location on the map</a>
   }
-  <button [disabled]="entryForm.invalid">Submit report</button>
-</form>
+}

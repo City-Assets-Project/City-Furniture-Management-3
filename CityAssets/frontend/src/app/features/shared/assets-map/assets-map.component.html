@@ -1,5 +1,7 @@
-<header class="page-header"><div><h1>Assets map</h1><p role="status">{{ shown() }} assets in this view{{ shown() >= 2000 ? '. Zoom in to see the rest' : '' }}</p></div></header>
-<form class="filters" [formGroup]="filters" (change)="refresh()">
+<header class="page-header"><div><h1>Assets map</h1><p role="status">{{ shown() }} assets in this view{{ shown() >= 2000 ? '. Zoom in to see the rest' : '' }}</p></div>
+  <a class="button" routerLink="/assets-list" [queryParams]="filters.getRawValue()">View inventory</a>
+</header>
+<form class="filters" [formGroup]="filters" (change)="applyFilters()">
   <label>Type<select formControlName="assetTypeId"><option value="">All types</option>@for (type of options.data()?.types; track type.id) { <option [value]="type.id">{{ type.name }}</option> }</select></label>
   <label>District<select formControlName="districtId"><option value="">All districts</option>@for (d of options.data()?.districts; track d.id) { <option [value]="d.id">{{ d.name }}</option> }</select></label>
   <label>Condition<select formControlName="condition"><option value="">All conditions</option><option value="good">Good (4 or 5)</option><option value="fair">Fair (3)</option><option value="poor">Poor (1 or 2)</option><option value="none">Not inspected</option></select></label>

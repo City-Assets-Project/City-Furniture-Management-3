@@ -1,3 +1,5 @@
+@import './styles/admin.css';
+
 /* Page layout only. Colours, buttons, fields, tables and badges live in styles/tokens.css and styles/components.css. */
 .shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100dvh; }
 .shell.bare { display: block; }
@@ -63,6 +65,11 @@ input.ng-invalid.ng-touched, select.ng-invalid.ng-touched, textarea.ng-invalid.n
 .metrics > div { padding: var(--space-4) var(--space-5); color: var(--ink-muted); font: 600 15px/20px var(--font-sans); box-shadow: 1px 0 0 var(--line), 0 1px 0 var(--line); }
 .metrics > .alert strong { color: var(--danger); }
 .stack > h2 { font: 700 20px/28px var(--font-sans); }
+.dashboard-overview { gap: var(--space-3); }
+.dashboard-overview .metrics small { display: block; font-weight: 400; }
+.dashboard-chart { position: relative; height: 240px; margin-block: var(--space-4); }
+.chart-values summary { color: var(--brand); font-weight: 600; cursor: pointer; }
+.chart-values .table-wrap { margin-top: var(--space-2); }
 
 /* Sign in */
 .sign-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); min-height: 100dvh; }

@@ -2,4 +2,4 @@
   <div><h1>Work orders</h1><p>Follow every repair from the first report to the final check.</p></div>
   @if (auth.user()?.role !== 'Technician') { <a class="button primary" routerLink="/create-work-order"><span class="icon" aria-hidden="true">add</span>Create work order</a> }
 </header>
-<app-work-order-list-panel [mine]="auth.user()?.role === 'Technician'" />
+<app-work-order-list-panel [mine]="auth.user()?.role === 'Technician'" [showViews]="auth.user()?.role === 'Admin'" />

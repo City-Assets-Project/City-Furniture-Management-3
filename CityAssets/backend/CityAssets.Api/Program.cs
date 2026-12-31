@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text;
+using System.Threading.RateLimiting;
 using CityAssets.Api.Security;
 using CityAssets.Api.Services;
 using CityAssets.Core.Interfaces;
@@ -103,6 +104,8 @@ builder.Services.AddScoped<ISpecialtyService, SpecialtyService>();
 // Person 3: inspection and work-order workflow (FR-15 to FR-21).
 builder.Services.AddScoped<MaintenancePhotoStore>();
 builder.Services.AddScoped<MaintenanceNotificationEvents>();
+builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
+builder.Services.AddScoped<IMaintenanceNotificationObserver, MaintenanceEmailObserver>();
 builder.Services.AddScoped<IInspectionService, InspectionService>();
 builder.Services.AddScoped<IWorkOrderService, WorkOrderService>();
 
@@ -115,6 +118,21 @@ builder.Services.AddScoped<ICitizenReportService, CitizenReportService>();
 
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddPolicy("citizen-reports", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.MapToIPv6().ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromHours(1) }));
+    options.OnRejected = async (context, ct) =>
+    {
+        context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        await context.HttpContext.Response.WriteAsJsonAsync(new Microsoft.AspNetCore.Mvc.ProblemDetails
+        {
+            Status = StatusCodes.Status429TooManyRequests,
+            Detail = "Too many reports from this connection. Try again later.",
+        }, ct);
+    };
+});
 
 // ---------- Swagger with the JWT "Authorize" button ----------
 builder.Services.AddEndpointsApiExplorer();
@@ -144,6 +162,7 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 var app = builder.Build();
+QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 
 // Apply migrations and seed demo data on startup, so a fresh clone works with one "dotnet run".
 using (var scope = app.Services.CreateScope())
@@ -163,6 +182,8 @@ if (app.Environment.IsDevelopment())
 // Serves wwwroot/uploads (seed photos now, uploaded photos later). Public, before authentication.
 app.UseStaticFiles();
 
+app.UseRouting();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 

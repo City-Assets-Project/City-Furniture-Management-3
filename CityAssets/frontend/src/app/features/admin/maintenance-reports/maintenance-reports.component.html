@@ -1,8 +1,11 @@
 <header class="page-header">
   <div><h1>Maintenance reports</h1><p>Work orders created in the chosen period.</p></div>
-  <button type="button" [disabled]="!report.data() || exporting" [attr.aria-busy]="exporting" (click)="exportCsv()"><span class="icon" aria-hidden="true">download</span>{{ exporting ? 'Preparing…' : 'Export to CSV' }}</button>
+  <div class="actions">
+    <button type="button" [disabled]="!report.data() || !!exporting" [attr.aria-busy]="exporting === 'pdf'" (click)="exportReport('pdf')"><span class="icon" aria-hidden="true">download</span>{{ exporting === 'pdf' ? 'Preparing…' : 'Download PDF' }}</button>
+    <button type="button" class="quiet" [disabled]="!report.data() || !!exporting" [attr.aria-busy]="exporting === 'csv'" (click)="exportReport('csv')">{{ exporting === 'csv' ? 'Preparing…' : 'Download CSV' }}</button>
+  </div>
 </header>
-<form class="filters" style="max-width: 560px" [formGroup]="period" (ngSubmit)="report.load()">
+<form class="filters report-period" [formGroup]="period" (ngSubmit)="report.load()">
   <label>From<input type="date" formControlName="from"></label><label>To<input type="date" formControlName="to"></label>
   <span class="actions"><button class="primary" [disabled]="report.loading()">Show report</button></span>
 </form>
@@ -24,16 +27,21 @@
       }
     </div>
     <section class="stack"><h2>By month</h2>
-      <div class="table-wrap"><table><thead><tr><th>Month</th><th class="number">Work orders</th><th class="number">Cost (JOD)</th></tr></thead>
+      <div class="table-wrap" role="region" aria-label="Monthly work orders and costs" tabindex="0"><table><thead><tr><th>Month</th><th class="number">Work orders</th><th class="number">Cost (JOD)</th></tr></thead>
         <tbody>@for (row of r.months; track row.first) { <tr><td>{{ row.first | date: 'MMMM y' }}<span class="bar" [style.width.%]="row.share"></span></td><td class="number">{{ row.orders | number }}</td><td class="number">{{ row.cost | number: '1.2-2' }}</td></tr> }</tbody></table></div>
     </section>
-    @for (group of r.groups; track group.title) {
-      <section class="stack"><h2>{{ group.title }}</h2>
-        @if (group.rows.length) {
-          <div class="table-wrap"><table><thead><tr><th>{{ group.column }}</th><th class="number">Work orders</th><th class="number">Repaired</th><th class="number">Average days</th><th class="number">Cost (JOD)</th></tr></thead>
-            <tbody>@for (row of group.rows; track row.name) { <tr><td>{{ row.name }}</td><td class="number">{{ row.orders | number }}</td><td class="number">{{ row.finished | number }}</td><td class="number">{{ row.averageRepairDays === null ? 'None' : (row.averageRepairDays | number: '1.0-1') }}</td><td class="number">{{ row.cost | number: '1.2-2' }}</td></tr> }</tbody></table></div>
-        } @else { <p class="muted">No work order in this period has a technician yet.</p> }
-      </section>
-    }
+    <details class="panel report-breakdown">
+      <summary>Breakdown by district, asset type and technician</summary>
+      <div class="stack">
+        @for (group of r.groups; track group.title) {
+          <section class="stack"><h2>{{ group.title }}</h2>
+            @if (group.rows.length) {
+              <div class="table-wrap" role="region" [attr.aria-label]="group.title" tabindex="0"><table><thead><tr><th>{{ group.column }}</th><th class="number">Work orders</th><th class="number">Repaired</th><th class="number">Average days</th><th class="number">Cost (JOD)</th></tr></thead>
+                <tbody>@for (row of group.rows; track row.name) { <tr><td>{{ row.name }}</td><td class="number">{{ row.orders | number }}</td><td class="number">{{ row.finished | number }}</td><td class="number">{{ row.averageRepairDays === null ? '—' : (row.averageRepairDays | number: '1.0-1') }}</td><td class="number">{{ row.cost | number: '1.2-2' }}</td></tr> }</tbody></table></div>
+            } @else { <p class="muted">No work orders in this period have a technician.</p> }
+          </section>
+        }
+      </div>
+    </details>
   } @else { <div class="panel empty"><h2>No work orders in this period</h2><p>Choose earlier dates to see a report.</p></div> }
 }
